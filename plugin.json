@@ -1,0 +1,18 @@
+{
+  "name": "brandcraft",
+  "displayName": "BrandCraft Web Studio",
+  "version": "1.0.0",
+  "description": "Zero-slop, brand-grade web design plugin for Antigravity, DeepSeek Harness, Claude Code, Cursor, and Codex. Auto-matches 12 iconic brand systems with CJK typography calibration and a 32-rule deterministic anti-AI-slop linter.",
+  "author": {
+    "name": "Huxavier666",
+    "url": "https://github.com/Huxavier666"
+  },
+  "homepage": "https://github.com/Huxavier666/brandcraft",
+  "repository": "https://github.com/Huxavier666/brandcraft",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "帮我做一个精品咖啡馆官网，要求完全没有 AI 味、有顶级大品牌画册质感",
+    "把当前项目的网页彻底重构升级为 Apple 或 Linear 级别的设计感，并用 BrandCraft 跑分到 95+",
+    "用 BrandCraft 扫描我当前的网页目录，逐项找出 AI 味并直接帮我精修"
+  ]
+}

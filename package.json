@@ -1,0 +1,71 @@
+{
+  "name": "brandcraft-web",
+  "version": "1.0.0",
+  "description": "Zero-slop, brand-grade universal web design plugin for Antigravity, DeepSeek Harness (DSH), Claude Code, Cursor, and Codex: 12 master brand systems, CJK typography calibration, and 32-rule deterministic anti-AI-slop auditor.",
+  "license": "MIT",
+  "type": "commonjs",
+  "main": "index.js",
+  "bin": {
+    "brandcraft": "./skills/brandcraft/scripts/brandcraft.mjs"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./cli": "./skills/brandcraft/scripts/brandcraft.mjs",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./plugin.json": "./plugin.json",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "plugin.json",
+    ".claude-plugin",
+    "rules",
+    "skills",
+    "assets",
+    "AGENTS.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Huxavier666/brandcraft.git"
+  },
+  "homepage": "https://github.com/Huxavier666/brandcraft#readme",
+  "bugs": {
+    "url": "https://github.com/Huxavier666/brandcraft/issues"
+  },
+  "engines": {
+    "node": ">=18",
+    "dsh": ">=0.2.0-rc.2 || >=0.3.0-rc.2 || >=0.4.0-alpha.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "test": "node test/test_node.mjs",
+    "lint": "node skills/brandcraft/scripts/brandcraft.mjs audit examples --strict"
+  },
+  "keywords": [
+    "brandcraft",
+    "anti-ai-slop",
+    "web-design",
+    "frontend-design",
+    "design-system",
+    "sloplint",
+    "cjk-typography",
+    "antigravity-plugin",
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "cordis",
+    "agent-skill",
+    "claude-code",
+    "cursor"
+  ]
+}

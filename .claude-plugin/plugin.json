@@ -1,0 +1,12 @@
+{
+  "name": "brandcraft",
+  "version": "1.0.0",
+  "description": "Zero-slop, brand-grade web design plugin with 12 master brand systems, CJK typography calibration, and a 32-rule deterministic anti-AI-slop linter.",
+  "author": {
+    "name": "Huxavier666",
+    "url": "https://github.com/Huxavier666"
+  },
+  "repository": "https://github.com/Huxavier666/brandcraft",
+  "license": "MIT",
+  "skills": "./skills/"
+}

@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-node:
+    name: Node ${{ matrix.node }} (DSH + CLI + Sloplint)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Run Node & DSH plugin tests
+        run: node test/test_node.mjs
+      - name: Audit showcase examples (strict)
+        run: node skills/brandcraft/scripts/brandcraft.mjs audit examples --strict
+
+  test-python:
+    name: Python ${{ matrix.python }} (Antigravity + Universal Engine)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ['3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run Python engine tests
+        run: python test/test_python.py
+      - name: Audit showcase examples (strict)
+        run: python skills/brandcraft/scripts/brandcraft.py audit examples --strict

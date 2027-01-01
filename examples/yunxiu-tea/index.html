@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>云岫 · 当代高山茶与器物志</title>
+  <meta name="description" content="武夷正岩单株手采春茶与手作茶器。宣纸留白，果木慢焙，按山场分坛。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Noto+Sans+SC:wght@300;400;500&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* BrandCraft System: Guoxue Atelier (当代东方新中式极简风) | lang=zh */
+    :root {
+      --bg: #f7f5f0;
+      --bg-alt: #ede8de;
+      --bg-dark: #1b2120;
+      --surface: #fcfbf8;
+      --surface-dark: #242c2a;
+      --ink: #1f2321;
+      --ink-muted: #5b615d;
+      --ink-on-dark: #f5f2ea;
+      --ink-muted-on-dark: #a9aea8;
+      --accent: #9e3329;
+      --accent-hover: #7f271f;
+      --accent-on-dark: #d16256;
+      --hairline: rgba(31, 35, 33, 0.14);
+      --hairline-on-dark: rgba(245, 242, 234, 0.16);
+      --header-scrolled: rgba(247, 245, 240, 0.92);
+
+      --font-display: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STZhongsong', 'STSong', serif;
+      --font-body: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+      --font-latin: 'Cormorant Garamond', Georgia, serif;
+
+      --text-hero: clamp(2.5rem, 4.8vw, 4.1rem);
+      --text-heading: clamp(1.65rem, 2.8vw, 2.3rem);
+      --text-body: 1rem;
+      --text-sm: 0.875rem;
+
+      --container-max: 1200px;
+      --section-gap: clamp(84px, 10vw, 136px);
+      --ease-craft: cubic-bezier(0.25, 0.85, 0.35, 1);
+      --dur-craft: 240ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow-x: clip;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: var(--text-body);
+      line-height: 1.88;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    img, picture, svg { display: block; max-width: 100%; }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container-max);
+      margin-inline: auto;
+      padding-inline: clamp(20px, 4.5vw, 56px);
+    }
+
+    /* Header: borderless over hero, clean surface on scroll */
+    .site-header {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 40;
+      transition: background-color var(--dur-craft) var(--ease-craft), border-color var(--dur-craft) var(--ease-craft);
+      border-bottom: 1px solid transparent;
+    }
+
+    .site-header.is-scrolled {
+      background: var(--header-scrolled);
+      backdrop-filter: blur(10px);
+      border-bottom-color: var(--hairline);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 76px;
+    }
+
+    .wordmark {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 12px;
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      color: var(--ink);
+    }
+
+    .wordmark-en {
+      font-family: var(--font-latin);
+      font-size: 0.95rem;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      color: var(--ink-muted);
+    }
+
+    .site-nav {
+      display: flex;
+      align-items: center;
+      gap: clamp(20px, 3vw, 40px);
+      font-size: var(--text-sm);
+      letter-spacing: 0.06em;
+      color: var(--ink);
+    }
+
+    .site-nav a {
+      position: relative;
+      padding-block: 4px;
+      transition: color var(--dur-craft) var(--ease-craft);
+    }
+
+    .site-nav a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform var(--dur-craft) var(--ease-craft);
+    }
+
+    .site-nav a:hover { color: var(--accent); }
+    .site-nav a:hover::after { transform: scaleX(1); }
+
+    .tray-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border: 1px solid var(--hairline);
+      font-size: var(--text-sm);
+      background: transparent;
+      color: var(--ink);
+      transition: border-color var(--dur-craft) var(--ease-craft), color var(--dur-craft) var(--ease-craft);
+    }
+
+    .tray-link:hover {
+      border-color: var(--ink);
+    }
+
+    .tray-count {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* Opening Full-Bleed Editorial Hero (bleeds directly to y = 0) */
+    .hero {
+      position: relative;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      background: var(--bg-alt);
+    }
+
+    .hero-media {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 64% 52%;
+    }
+
+    /* Gentle directional readability feather only on the far-left edge on narrow screens */
+    .hero-feather {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(247, 245, 240, 0.72) 0%, rgba(247, 245, 240, 0.34) 38%, rgba(247, 245, 240, 0) 62%);
+      pointer-events: none;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      padding-top: 76px;
+      padding-bottom: 40px;
+    }
+
+    .hero-frame {
+      max-width: 520px;
+    }
+
+    .hero-head-row {
+      display: inline-flex;
+      align-items: flex-start;
+      gap: 24px;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: var(--text-hero);
+      font-weight: 500;
+      line-height: 1.24;
+      letter-spacing: 0.06em;
+      color: var(--ink);
+      overflow-wrap: break-word;
+      min-width: 0;
+    }
+
+    .hero-seal {
+      writing-mode: vertical-rl;
+      font-family: var(--font-display);
+      font-size: var(--text-sm);
+      letter-spacing: 0.28em;
+      color: var(--accent);
+      border-left: 1px solid var(--hairline);
+      padding-left: 12px;
+      margin-top: 10px;
+      line-height: 1.4;
+      user-select: none;
+    }
+
+    .hero-lead {
+      margin: 24px 0 36px;
+      max-width: 24em;
+      font-size: var(--text-body);
+      color: var(--ink-muted);
+      line-height: 1.9;
+      text-wrap: balance;
+    }
+
+    .cta-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 32px;
+      background: var(--ink);
+      color: var(--ink-on-dark);
+      border: 1px solid var(--ink);
+      font-size: var(--text-sm);
+      letter-spacing: 0.12em;
+      transition: background-color var(--dur-craft) var(--ease-craft), border-color var(--dur-craft) var(--ease-craft);
+    }
+
+    .cta-primary:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Section 2: Asymmetric 5:7 Editorial Split */
+    .chapter {
+      padding-block: var(--section-gap);
+      background: var(--bg);
+    }
+
+    .chapter-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: clamp(36px, 6vw, 96px);
+      align-items: start;
+      border-top: 1px solid var(--hairline);
+      padding-top: clamp(36px, 5vw, 64px);
+    }
+
+    .section-heading {
+      margin: 0 0 24px;
+      font-family: var(--font-display);
+      font-size: var(--text-heading);
+      font-weight: 500;
+      line-height: 1.34;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .chapter-copy p {
+      margin: 0 0 20px;
+      max-width: 34em;
+      color: var(--ink-muted);
+    }
+
+    /* Connected Segmented Control for Brewing Infusions (no button wall) */
+    .brew-panel {
+      margin-top: 40px;
+      padding-top: 28px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .brew-segments {
+      display: inline-grid;
+      grid-template-columns: repeat(3, auto);
+      border: 1px solid var(--hairline);
+      background: var(--surface);
+    }
+
+    .brew-tab {
+      appearance: none;
+      border: 0;
+      border-right: 1px solid var(--hairline);
+      background: transparent;
+      color: var(--ink-muted);
+      padding: 10px 18px;
+      font-size: var(--text-sm);
+      letter-spacing: 0.05em;
+      transition: background-color var(--dur-craft) var(--ease-craft), color var(--dur-craft) var(--ease-craft);
+    }
+
+    .brew-tab:last-child { border-right: 0; }
+
+    .brew-tab[aria-selected="true"] {
+      background: var(--ink);
+      color: var(--ink-on-dark);
+    }
+
+    .brew-readout {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .brew-metric-label {
+      display: block;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .brew-metric-value {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      color: var(--ink);
+    }
+
+    .brew-note {
+      margin: 18px 0 0;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+      line-height: 1.85;
+    }
+
+    .editorial-figure {
+      margin: 0;
+    }
+
+    .editorial-figure img {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      background: var(--bg-alt);
+    }
+
+    .editorial-figure figcaption {
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+      border-bottom: 1px solid var(--hairline);
+      padding-bottom: 14px;
+    }
+
+    /* Section 3: Deep Pine-Ink Dark Ledger Band */
+    .catalog-band {
+      padding-block: var(--section-gap);
+      background: var(--bg-dark);
+      color: var(--ink-on-dark);
+    }
+
+    .catalog-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+      gap: 32px;
+      align-items: end;
+      padding-bottom: 48px;
+      border-bottom: 1px solid var(--hairline-on-dark);
+    }
+
+    .catalog-head .section-heading {
+      color: var(--ink-on-dark);
+      margin: 0;
+    }
+
+    .catalog-intro {
+      margin: 0;
+      color: var(--ink-muted-on-dark);
+      font-size: var(--text-sm);
+      line-height: 1.85;
+    }
+
+    .tea-ledger {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .tea-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 2fr) auto auto;
+      gap: 24px 36px;
+      align-items: center;
+      padding-block: 32px;
+      border-bottom: 1px solid var(--hairline-on-dark);
+      transition: background-color var(--dur-craft) var(--ease-craft);
+    }
+
+    .tea-name {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      color: var(--ink-on-dark);
+    }
+
+    .tea-origin {
+      margin: 0;
+      font-size: var(--text-sm);
+      color: var(--ink-muted-on-dark);
+    }
+
+    .tea-desc {
+      margin: 0;
+      color: var(--ink-muted-on-dark);
+      font-size: var(--text-body);
+      max-width: 28em;
+      text-wrap: balance;
+    }
+
+    .tea-price {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .tea-price strong {
+      display: block;
+      font-family: var(--font-display);
+      font-weight: 500;
+      font-size: 1.15rem;
+      color: var(--ink-on-dark);
+    }
+
+    .tea-price span {
+      font-size: var(--text-sm);
+      color: var(--ink-muted-on-dark);
+    }
+
+    .tea-select {
+      padding: 10px 22px;
+      border: 1px solid var(--hairline-on-dark);
+      background: transparent;
+      color: var(--ink-on-dark);
+      font-size: var(--text-sm);
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+      transition: background-color var(--dur-craft) var(--ease-craft), border-color var(--dur-craft) var(--ease-craft), color var(--dur-craft) var(--ease-craft);
+    }
+
+    .tea-select:hover {
+      border-color: var(--ink-on-dark);
+    }
+
+    .tea-select[aria-pressed="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--ink-on-dark);
+    }
+
+    /* Section 4: Tea Room Visit & Quiet Booking */
+    .visit-band {
+      padding-block: var(--section-gap);
+      background: var(--bg-alt);
+    }
+
+    .visit-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: clamp(36px, 6vw, 88px);
+      align-items: start;
+    }
+
+    .visit-details {
+      margin: 28px 0 0;
+      padding: 0;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .visit-details div {
+      display: grid;
+      grid-template-columns: 110px minmax(0, 1fr);
+      gap: 16px;
+      padding-block: 14px;
+      border-bottom: 1px solid var(--hairline);
+      font-size: var(--text-sm);
+    }
+
+    .visit-details dt { color: var(--ink-muted); }
+    .visit-details dd { margin: 0; color: var(--ink); }
+
+    .booking-form {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      padding: clamp(24px, 4vw, 44px);
+    }
+
+    .booking-form h3 {
+      margin: 0 0 24px;
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+    }
+
+    .field {
+      margin-bottom: 20px;
+    }
+
+    .field label {
+      display: block;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+      margin-bottom: 8px;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--hairline);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: var(--text-body);
+      transition: border-color var(--dur-craft) var(--ease-craft);
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: var(--ink);
+    }
+
+    .booking-feedback {
+      margin: 16px 0 0;
+      font-size: var(--text-sm);
+      color: var(--accent);
+      min-height: 1.6em;
+    }
+
+    /* Footer */
+    .site-footer {
+      background: var(--bg);
+      border-top: 1px solid var(--hairline);
+      padding-block: 48px;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 28px;
+    }
+
+    .footer-links a:hover { color: var(--ink); }
+
+    @media (max-width: 960px) {
+      .chapter-grid,
+      .catalog-head,
+      .visit-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .tea-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 14px 20px;
+      }
+
+      .tea-desc {
+        grid-column: 1 / -1;
+      }
+
+      .tea-price {
+        text-align: left;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .header-inner { height: 64px; }
+      .wordmark-en { display: none; }
+      .site-nav { gap: 16px; }
+      .site-nav a:nth-child(3) { display: none; }
+      .hero {
+        min-height: auto;
+        display: block;
+        background: var(--bg);
+      }
+      .hero-media {
+        position: relative;
+        width: 100%;
+        height: 46vh;
+        min-height: 320px;
+        object-position: 76% 52%;
+      }
+      .hero-feather { display: none; }
+      .hero-content {
+        padding-top: 32px;
+        padding-bottom: 52px;
+      }
+      .hero-head-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+      }
+      .brew-readout { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a href="#top" class="wordmark">
+        <span>云岫</span>
+        <span class="wordmark-en">YUNXIU</span>
+      </a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="#craft">焙火</a>
+        <a href="#catalog">春茶</a>
+        <a href="#visit">茶室</a>
+        <button type="button" class="tray-link" id="trayStatus" aria-live="polite">
+          <span>茶单</span>
+          <span class="tray-count tabular-nums" id="trayCount">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-label="云岫春茶主视觉">
+      <img class="hero-media" src="./assets/hero-tea.jpg" alt="暖灰石灰墙光影下的手作深灰粗陶茶壶与青瓷茶盏">
+      <div class="hero-feather" aria-hidden="true"></div>
+      <div class="container hero-content">
+        <div class="hero-frame">
+          <div class="hero-head-row">
+            <h1 class="hero-title">春山初焙，<br>一盏澄明</h1>
+            <span class="hero-seal" aria-hidden="true">丙午首焙</span>
+          </div>
+          <p class="hero-lead">武夷正岩海拔九百米单株手采，果木炭火慢焙十二小时，清明后开坛。</p>
+          <a href="#catalog" class="cta-primary">查看今春茶单</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter" id="craft" aria-labelledby="craft-heading">
+      <div class="container chapter-grid">
+        <div class="chapter-copy">
+          <h2 class="section-heading" id="craft-heading">不急于出香，只等火功落定</h2>
+          <p>云岫只收单一山场、单一采期的春茶。鲜叶经室内自然萎凋与手工做青后，以龙眼木暗炭分三道文火慢焙，静置退火四十五日再装锡罐封存。</p>
+          <p>汤色如浅琥珀，入口无火燥气，冷杯后仍留石缝苔藓与淡兰花香。</p>
+
+          <div class="brew-panel">
+            <div class="brew-segments" role="tablist" aria-label="冲泡阶段参考">
+              <button type="button" class="brew-tab" role="tab" aria-selected="true" data-stage="first">头道 · 醒茶</button>
+              <button type="button" class="brew-tab" role="tab" aria-selected="false" data-stage="mid">三道 · 岩韵</button>
+              <button type="button" class="brew-tab" role="tab" aria-selected="false" data-stage="late">七道 · 回甘</button>
+            </div>
+            <div class="brew-readout">
+              <div>
+                <span class="brew-metric-label">水温</span>
+                <span class="brew-metric-value tabular-nums" id="brewTemp">96°C</span>
+              </div>
+              <div>
+                <span class="brew-metric-label">坐杯</span>
+                <span class="brew-metric-value tabular-nums" id="brewTime">8 秒</span>
+              </div>
+              <div>
+                <span class="brew-metric-label">投茶比</span>
+                <span class="brew-metric-value tabular-nums" id="brewRatio">7g / 110ml</span>
+              </div>
+            </div>
+            <p class="brew-note" id="brewNote">沸水沿盖碗壁缓注，快出茶汤，先闻杯盖上的清冽山场花香与淡淡炭焙甜意。</p>
+          </div>
+        </div>
+
+        <figure class="editorial-figure">
+          <img src="./assets/craft-tea.jpg" alt="手工棉纸上的紧结乌龙干茶、哑光青瓷品茗杯与老竹茶则">
+          <figcaption>
+            <span>老竹茶则与龙泉哑光青瓷盏</span>
+            <span class="tabular-nums">武夷 · 海拔 920m</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="catalog-band" id="catalog" aria-labelledby="catalog-heading">
+      <div class="container">
+        <div class="catalog-head">
+          <h2 class="section-heading" id="catalog-heading">今春三款，按山场分坛</h2>
+          <p class="catalog-intro">每罐均附山场编号、采摘日期与焙火手记。满两罐附赠景德镇手工薄胎试茶杯一只。</p>
+        </div>
+
+        <ul class="tea-ledger">
+          <li class="tea-row">
+            <div>
+              <h3 class="tea-name">慧苑老枞水仙</h3>
+              <p class="tea-origin">武夷山慧苑坑 · 中轻火</p>
+            </div>
+            <p class="tea-desc">树龄六十年以上老枞，木质枞味沉稳，喉韵清凉绵长，适合午后静读慢饮。</p>
+            <div class="tea-price tabular-nums">
+              <strong>¥ 360</strong>
+              <span>100g 锡罐</span>
+            </div>
+            <button type="button" class="tea-select" aria-pressed="false" data-tea="慧苑老枞水仙">加入茶单</button>
+          </li>
+
+          <li class="tea-row">
+            <div>
+              <h3 class="tea-name">马头岩肉桂</h3>
+              <p class="tea-origin">武夷山马头岩 · 中足火</p>
+            </div>
+            <p class="tea-desc">果木炭二次复焙，桂皮辛香克制而不燥烈，三道之后蜜桃甜韵清晰浮现。</p>
+            <div class="tea-price tabular-nums">
+              <strong>¥ 420</strong>
+              <span>100g 锡罐</span>
+            </div>
+            <button type="button" class="tea-select" aria-pressed="false" data-tea="马头岩肉桂">加入茶单</button>
+          </li>
+
+          <li class="tea-row">
+            <div>
+              <h3 class="tea-name">桐木野茶小种</h3>
+              <p class="tea-origin">武夷自然保护区 · 无烟轻焙</p>
+            </div>
+            <p class="tea-desc">花果野香自然通透，不经松烟熏制，冷热皆宜，可连泡十二道不失甘甜。</p>
+            <div class="tea-price tabular-nums">
+              <strong>¥ 290</strong>
+              <span>100g 锡罐</span>
+            </div>
+            <button type="button" class="tea-select" aria-pressed="false" data-tea="桐木野茶小种">加入茶单</button>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="visit-band" id="visit" aria-labelledby="visit-heading">
+      <div class="container visit-grid">
+        <div>
+          <h2 class="section-heading" id="visit-heading">满觉陇茶室，只设四席</h2>
+          <p>茶室藏于桂树与石阶之间，每次仅接待一组客人。由茶师按当日水温与天气试泡三款当季新茶，不设限时，也不作推销。</p>
+          <dl class="visit-details">
+            <div>
+              <dt>地址</dt>
+              <dd>杭州市西湖区下满觉陇 48 号院</dd>
+            </div>
+            <div>
+              <dt>开放时段</dt>
+              <dd class="tabular-nums">周三至周日 10:30 – 18:30</dd>
+            </div>
+            <div>
+              <dt>席位说明</dt>
+              <dd>每日四席，需提前一日预约</dd>
+            </div>
+          </dl>
+        </div>
+
+        <form class="booking-form" id="bookingForm" novalidate>
+          <h3>预约静席品茶</h3>
+          <div class="field">
+            <label for="guestName">称呼</label>
+            <input id="guestName" name="guestName" type="text" placeholder="如：林先生 / 陈女士" required>
+          </div>
+          <div class="field">
+            <label for="guestSlot">期望时段</label>
+            <select id="guestSlot" name="guestSlot">
+              <option value="上午场 10:30">上午场 10:30</option>
+              <option value="午后场 14:00">午后场 14:00</option>
+              <option value="傍晚场 16:30">傍晚场 16:30</option>
+            </select>
+          </div>
+          <button type="submit" class="cta-primary">提交留席意向</button>
+          <p class="booking-feedback" id="bookingFeedback" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>云岫茶室 · 杭州西湖</span>
+      <div class="footer-links">
+        <a href="#craft">焙火工艺</a>
+        <a href="#catalog">春季茶单</a>
+        <a href="#visit">茶室预约</a>
+      </div>
+      <span class="tabular-nums">© 2027 Yunxiu Atelier</span>
+    </div>
+  </footer>
+
+  <script>
+    const header = document.getElementById('siteHeader');
+    const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 24);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    const stages = {
+      first: { temp: '96°C', time: '8 秒', ratio: '7g / 110ml', note: '沸水沿盖碗壁缓注，快出茶汤，先闻杯盖上的清冽山场花香与淡淡炭焙甜意。' },
+      mid: { temp: '98°C', time: '15 秒', ratio: '7g / 110ml', note: '茶叶完全舒展，岩骨矿物质感与醇厚汤感达到平衡，落喉有明显清凉感。' },
+      late: { temp: '100°C', time: '30 秒', ratio: '7g / 110ml', note: '火香渐隐，转向温和的桂圆甜水与持久回甘，尾水依然干净透亮。' }
+    };
+
+    const tabs = document.querySelectorAll('.brew-tab');
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        tabs.forEach((t) => t.setAttribute('aria-selected', 'false'));
+        tab.setAttribute('aria-selected', 'true');
+        const s = stages[tab.dataset.stage];
+        document.getElementById('brewTemp').textContent = s.temp;
+        document.getElementById('brewTime').textContent = s.time;
+        document.getElementById('brewRatio').textContent = s.ratio;
+        document.getElementById('brewNote').textContent = s.note;
+      });
+    });
+
+    const selectedTeas = new Set();
+    const trayCount = document.getElementById('trayCount');
+    document.querySelectorAll('.tea-select').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tea = btn.dataset.tea;
+        const active = selectedTeas.has(tea);
+        if (active) {
+          selectedTeas.delete(tea);
+          btn.setAttribute('aria-pressed', 'false');
+          btn.textContent = '加入茶单';
+        } else {
+          selectedTeas.add(tea);
+          btn.setAttribute('aria-pressed', 'true');
+          btn.textContent = '已选入单';
+        }
+        trayCount.textContent = String(selectedTeas.size);
+      });
+    });
+
+    document.getElementById('trayStatus').addEventListener('click', () => {
+      document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.getElementById('bookingForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('guestName').value.trim();
+      const slot = document.getElementById('guestSlot').value;
+      const fb = document.getElementById('bookingFeedback');
+      if (!name) {
+        fb.textContent = '请先填写您的称呼，以便茶室登记留席。';
+        document.getElementById('guestName').focus();
+        return;
+      }
+      const list = selectedTeas.size ? `，已记下您想试饮的「${[...selectedTeas].join('、')}」` : '';
+      fb.textContent = `已为 ${name} 登记「${slot}」静席意向${list}（静态示范页，未发送网络请求）。`;
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# DeepSeek Harness (dsh) 0.3 / 0.4 standard array-form bundle patch
+# Users can override config in their profile cordis.patch.yml via id: brandcraft
+# Supported config options:
+#   toolMode: compact (default, only 2 tools, saves 80%+ prompt tokens) | full
+#   defaultLang: auto (default) | zh | en
+#   defaultBrand: null (auto-match) | apple-gallery | linear-obsidian | ...
+- insert:
+    - id: brandcraft
+      name: 'brandcraft-web'

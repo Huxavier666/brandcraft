@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kestrel · 本地 Agent 延迟与词元剖析器</title>
+  <meta name="description" content="毫秒级追踪每一次模型推理、工具调用与上下文膨胀，纯本地运行，零云端上报。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* BrandCraft System: Linear Obsidian (Linear 黑曜石精密风) | lang=zh */
+    :root {
+      --bg: #08090a;
+      --bg-alt: #0e1013;
+      --bg-dark: #040506;
+      --surface: #111317;
+      --surface-elevated: #16191f;
+      --ink: #f7f8f8;
+      --ink-muted: #8a8f98;
+      --ink-dim: #5e646e;
+      --accent: #5e6ad2;
+      --accent-hover: #727ee3;
+      --ok: #27a644;
+      --warn: #d99b26;
+      --hairline: rgba(255, 255, 255, 0.08);
+      --hairline-strong: rgba(255, 255, 255, 0.15);
+
+      --font-display: 'Plus Jakarta Sans', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
+      --font-body: 'Plus Jakarta Sans', 'PingFang SC', 'Noto Sans SC', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+      --text-hero: clamp(2.45rem, 5vw, 4.1rem);
+      --text-heading: clamp(1.6rem, 2.8vw, 2.25rem);
+      --text-body: 0.975rem;
+      --text-sm: 0.85rem;
+
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --container-max: 1160px;
+      --section-gap: clamp(80px, 9.5vw, 132px);
+      --ease-craft: cubic-bezier(0.22, 1, 0.36, 1);
+      --dur-craft: 180ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow-x: clip;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: var(--text-body);
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--font-mono); }
+
+    :where(a, button, input, [tabindex]):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container-max);
+      margin-inline: auto;
+      padding-inline: clamp(20px, 4vw, 48px);
+    }
+
+    /* Subtle architectural top ceiling sheen — strictly monochrome, <= 4% opacity */
+    .page-sheen {
+      position: relative;
+      background: radial-gradient(60% 420px at 50% 0%, rgba(255, 255, 255, 0.045), transparent 72%);
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(8, 9, 10, 0.84);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-mark {
+      width: 18px;
+      height: 18px;
+      display: block;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    .nav a {
+      transition: color var(--dur-craft) var(--ease-craft);
+    }
+
+    .nav a:hover { color: var(--ink); }
+
+    .nav-cta {
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--ink);
+      color: var(--bg);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      transition: opacity var(--dur-craft) var(--ease-craft);
+    }
+
+    .nav-cta:hover { opacity: 0.88; }
+
+    /* Hero: monumental wide headline + live interactive product workbench */
+    .hero {
+      padding-top: clamp(64px, 9vh, 108px);
+      padding-bottom: clamp(64px, 8vh, 96px);
+    }
+
+    .hero-head {
+      max-width: 780px;
+      margin-bottom: 44px;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: var(--text-hero);
+      font-weight: 600;
+      line-height: 1.16;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .hero-lead {
+      margin: 20px 0 30px;
+      max-width: 34em;
+      color: var(--ink-muted);
+      line-height: 1.8;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .cta-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: var(--ink);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      transition: background-color var(--dur-craft) var(--ease-craft), border-color var(--dur-craft) var(--ease-craft);
+    }
+
+    .cta-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .cli-copy {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--hairline-strong);
+      background: var(--surface);
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      transition: border-color var(--dur-craft) var(--ease-craft), color var(--dur-craft) var(--ease-craft);
+    }
+
+    .cli-copy:hover {
+      border-color: var(--ink-muted);
+      color: var(--ink);
+    }
+
+    /* Interactive Product Stage (Real Obsidian Workbench) */
+    .workbench {
+      border: 1px solid var(--hairline-strong);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      overflow: hidden;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+    }
+
+    .wb-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--bg-alt);
+    }
+
+    .wb-title {
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      color: var(--ink-muted);
+    }
+
+    .wb-segments {
+      display: inline-grid;
+      grid-template-columns: repeat(3, auto);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      padding: 2px;
+    }
+
+    .wb-seg {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      padding: 5px 12px;
+      border-radius: 4px;
+      font-size: 0.8125rem;
+      transition: background-color var(--dur-craft) var(--ease-craft), color var(--dur-craft) var(--ease-craft);
+    }
+
+    .wb-seg[aria-selected="true"] {
+      background: var(--surface-elevated);
+      color: var(--ink);
+    }
+
+    .wb-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    }
+
+    .trace-pane {
+      padding: 20px;
+      border-right: 1px solid var(--hairline);
+    }
+
+    .trace-header {
+      display: grid;
+      grid-template-columns: 1.5fr 2fr 88px;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--hairline);
+      font-size: 0.8125rem;
+      color: var(--ink-dim);
+    }
+
+    .trace-row {
+      display: grid;
+      grid-template-columns: 1.5fr 2fr 88px;
+      gap: 12px;
+      align-items: center;
+      padding-block: 13px;
+      border-bottom: 1px solid var(--hairline);
+      font-size: 0.84rem;
+    }
+
+    .trace-row:last-child { border-bottom: 0; }
+
+    .trace-span-name {
+      font-family: var(--font-mono);
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .trace-track {
+      position: relative;
+      height: 8px;
+      background: var(--bg-alt);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .trace-bar {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 2px;
+      background: var(--accent);
+      transition: width var(--dur-craft) var(--ease-craft), left var(--dur-craft) var(--ease-craft);
+    }
+
+    .trace-bar.is-ok { background: var(--ok); }
+    .trace-bar.is-warn { background: var(--warn); }
+
+    .trace-ms {
+      text-align: right;
+      font-family: var(--font-mono);
+      color: var(--ink-muted);
+    }
+
+    .inspector-pane {
+      padding: 20px 22px;
+      background: var(--bg-alt);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .insp-heading {
+      margin: 0 0 14px;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .insp-kv {
+      margin: 0;
+      padding: 0;
+    }
+
+    .insp-kv div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding-block: 9px;
+      border-bottom: 1px solid var(--hairline);
+      font-size: 0.84rem;
+    }
+
+    .insp-kv dt { color: var(--ink-muted); }
+    .insp-kv dd { margin: 0; font-family: var(--font-mono); color: var(--ink); }
+
+    .insp-verdict {
+      margin: 0;
+      padding: 12px 14px;
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      font-size: 0.83rem;
+      color: var(--ink-muted);
+      line-height: 1.7;
+    }
+
+    /* Section 2: Hairline 2-column engineering architecture */
+    .section {
+      padding-block: var(--section-gap);
+      border-top: 1px solid var(--hairline);
+    }
+
+    .section-head {
+      max-width: 620px;
+      margin-bottom: 48px;
+    }
+
+    .section-title {
+      margin: 0 0 14px;
+      font-family: var(--font-display);
+      font-size: var(--text-heading);
+      font-weight: 600;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      text-wrap: balance;
+    }
+
+    .section-lead {
+      margin: 0;
+      color: var(--ink-muted);
+    }
+
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid var(--hairline);
+      border-left: 1px solid var(--hairline);
+    }
+
+    .arch-cell {
+      padding: clamp(24px, 3.5vw, 40px);
+      border-right: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      background: var(--bg);
+    }
+
+    .arch-cell h3 {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .arch-cell p {
+      margin: 0;
+      color: var(--ink-muted);
+      max-width: 34em;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--hairline);
+      padding-block: 40px;
+      font-size: var(--text-sm);
+      color: var(--ink-dim);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    @media (max-width: 860px) {
+      .wb-body { grid-template-columns: minmax(0, 1fr); }
+      .trace-pane { border-right: 0; border-bottom: 1px solid var(--hairline); }
+      .arch-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (max-width: 600px) {
+      .nav a:not(.nav-cta) { display: none; }
+      .trace-header,
+      .trace-row { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 68px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand">
+        <svg class="brand-mark" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="17" height="17" rx="3.5" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M6 13.5L10 6.5L14 13.5" stroke="#5e6ad2" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Kestrel</span>
+      </a>
+      <nav class="nav" aria-label="主导航">
+        <a href="#workbench">实时链路</a>
+        <a href="#architecture">核心机制</a>
+        <a href="#top" class="nav-cta">下载 CLI</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="page-sheen">
+    <section class="hero">
+      <div class="container">
+        <div class="hero-head">
+          <h1 class="hero-title">看清 Agent 每一毫秒与每一段上下文开销</h1>
+          <p class="hero-lead">挂载在本地的轻量链路剖析器，按时间轴拆解系统提示词、工具定义、模型首字延迟与重复检索，不上传任何代码与对话日志。</p>
+          <div class="hero-actions">
+            <a href="#workbench" class="cta-primary">查看实时剖面</a>
+            <button type="button" class="cli-copy" id="copyCli" aria-live="polite">
+              <span>npx kestrel-trace --port 4318</span>
+              <span id="copyState">复制</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="workbench" id="workbench" aria-label="交互式 Agent 调用链路剖面">
+          <div class="wb-bar">
+            <span class="wb-title tabular-nums" id="wbSession">trace #8419 · local-agent · 127.0.0.1:4318</span>
+            <div class="wb-segments" role="tablist" aria-label="切换采样场景">
+              <button type="button" class="wb-seg" role="tab" aria-selected="true" data-case="compact">精简工具集</button>
+              <button type="button" class="wb-seg" role="tab" aria-selected="false" data-case="bloated">工具定义膨胀</button>
+              <button type="button" class="wb-seg" role="tab" aria-selected="false" data-case="cached">上下文命中缓存</button>
+            </div>
+          </div>
+
+          <div class="wb-body">
+            <div class="trace-pane">
+              <div class="trace-header">
+                <span>调用跨度</span>
+                <span>时间轴分布</span>
+                <span style="text-align:right">耗时</span>
+              </div>
+              <div id="traceRows"></div>
+            </div>
+
+            <aside class="inspector-pane" aria-label="当前剖面明细">
+              <div>
+                <h2 class="insp-heading">本轮上下文与延迟拆解</h2>
+                <dl class="insp-kv tabular-nums">
+                  <div><dt>输入词元</dt><dd id="kvInput">3,420 tok</dd></div>
+                  <div><dt>工具定义占比</dt><dd id="kvTools">14.2%</dd></div>
+                  <div><dt>首字延迟 (TTFT)</dt><dd id="kvTtft">312 ms</dd></div>
+                  <div><dt>整轮耗时</dt><dd id="kvTotal">1,480 ms</dd></div>
+                </dl>
+              </div>
+              <p class="insp-verdict" id="kvVerdict">工具定义压缩至 2 个主入口，首字延迟稳定在 320 ms 以内，无冗余工具重复扫描。</p>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="architecture" aria-labelledby="arch-title">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title" id="arch-title">只做本地工程剖析，不碰你的业务数据</h2>
+          <p class="section-lead">用零侵入本地代理捕获 OTLP 与标准 JSON-RPC 工具事件，所有火焰图与词元账本留在你自己的硬盘里。</p>
+        </div>
+
+        <div class="arch-grid">
+          <article class="arch-cell">
+            <h3>按插件拆出工具定义账单</h3>
+            <p>自动识别每个已安装插件注入了多少 JSON Schema 字段，精确标出拖慢首字响应的重型工具。</p>
+          </article>
+          <article class="arch-cell">
+            <h3>秒级定位死循环与空转重试</h3>
+            <p>当 Agent 连续三次调用相同文件读取或失败命令时，直接在时间轴标红拦截并给出上下文快照。</p>
+          </article>
+          <article class="arch-cell">
+            <h3>兼容主流本地 Agent 协议</h3>
+            <p>原生解析 MCP stdio、DSH Cordis 工具调用与 OpenAI 兼容接口流式分片，无需改一行业务代码。</p>
+          </article>
+          <article class="arch-cell">
+            <h3>纯静态 SQLite 归档回放</h3>
+            <p>所有历史会话记录压入单个本地 SQLite 文件，随时按延迟或成本回放任意一次复杂任务。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Kestrel Local Trace</span>
+      <span class="tabular-nums">MIT License · 2027</span>
+    </div>
+  </footer>
+
+  <script>
+    const traces = {
+      compact: {
+        session: 'trace #8419 · compact-mode · 127.0.0.1:4318',
+        input: '3,420 tok', tools: '14.2%', ttft: '312 ms', total: '1,480 ms',
+        verdict: '工具定义压缩至 2 个主入口，首字延迟稳定在 320 ms 以内，无冗余工具重复扫描。',
+        spans: [
+          { name: 'prompt.assemble', left: 0, width: 8, ms: '42 ms', cls: 'is-ok' },
+          { name: 'llm.ttft', left: 8, width: 22, ms: '312 ms', cls: '' },
+          { name: 'tool.read_file', left: 30, width: 14, ms: '118 ms', cls: 'is-ok' },
+          { name: 'tool.audit_strict', left: 44, width: 18, ms: '196 ms', cls: 'is-ok' },
+          { name: 'llm.stream_final', left: 62, width: 38, ms: '812 ms', cls: '' }
+        ]
+      },
+      bloated: {
+        session: 'trace #8412 · 28-tools-loaded · 127.0.0.1:4318',
+        input: '18,940 tok', tools: '61.8%', ttft: '1,640 ms', total: '4,920 ms',
+        verdict: '检测到 28 个未折叠工具定义吞掉 61.8% 输入词元，建议合并为 compact 路由工具以削减首字延迟。',
+        spans: [
+          { name: 'schema.serialize(28)', left: 0, width: 16, ms: '310 ms', cls: 'is-warn' },
+          { name: 'llm.ttft (prefill)', left: 16, width: 38, ms: '1,640 ms', cls: 'is-warn' },
+          { name: 'tool.retry #1', left: 54, width: 15, ms: '740 ms', cls: 'is-warn' },
+          { name: 'tool.retry #2', left: 69, width: 14, ms: '690 ms', cls: 'is-warn' },
+          { name: 'llm.stream_final', left: 83, width: 17, ms: '1,540 ms', cls: '' }
+        ]
+      },
+      cached: {
+        session: 'trace #8425 · prefix-cache-hit · 127.0.0.1:4318',
+        input: '6,180 tok', tools: '9.4%', ttft: '148 ms', total: '890 ms',
+        verdict: '前缀缓存命中率 91%，首字延迟压低至 148 ms，连续多轮编辑几乎无感等待。',
+        spans: [
+          { name: 'kv_cache.lookup', left: 0, width: 6, ms: '14 ms', cls: 'is-ok' },
+          { name: 'llm.ttft (cached)', left: 6, width: 16, ms: '148 ms', cls: 'is-ok' },
+          { name: 'tool.edit_file', left: 22, width: 12, ms: '64 ms', cls: 'is-ok' },
+          { name: 'tool.unit_test', left: 34, width: 24, ms: '218 ms', cls: 'is-ok' },
+          { name: 'llm.stream_final', left: 58, width: 42, ms: '446 ms', cls: '' }
+        ]
+      }
+    };
+
+    const rowsEl = document.getElementById('traceRows');
+    function renderCase(key) {
+      const d = traces[key];
+      document.getElementById('wbSession').textContent = d.session;
+      document.getElementById('kvInput').textContent = d.input;
+      document.getElementById('kvTools').textContent = d.tools;
+      document.getElementById('kvTtft').textContent = d.ttft;
+      document.getElementById('kvTotal').textContent = d.total;
+      document.getElementById('kvVerdict').textContent = d.verdict;
+      rowsEl.innerHTML = d.spans.map((s) => `
+        <div class="trace-row">
+          <span class="trace-span-name">${s.name}</span>
+          <div class="trace-track"><div class="trace-bar ${s.cls}" style="left:${s.left}%;width:${s.width}%"></div></div>
+          <span class="trace-ms tabular-nums">${s.ms}</span>
+        </div>`).join('');
+    }
+
+    const segs = document.querySelectorAll('.wb-seg');
+    segs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        segs.forEach((b) => b.setAttribute('aria-selected', 'false'));
+        btn.setAttribute('aria-selected', 'true');
+        renderCase(btn.dataset.case);
+      });
+    });
+    renderCase('compact');
+
+    document.getElementById('copyCli').addEventListener('click', () => {
+      const st = document.getElementById('copyState');
+      if (navigator.clipboard) navigator.clipboard.writeText('npx kestrel-trace --port 4318').catch(() => {});
+      st.textContent = '已复制';
+      setTimeout(() => { st.textContent = '复制'; }, 1400);
+    });
+  </script>
+</body>
+</html>

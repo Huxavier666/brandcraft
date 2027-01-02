@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meridian · 研发预算与里程碑核销台</title>
+  <meta name="description" content="零营销横幅直入业务工作台：按季度追踪各产品线研发预算、算力账单与交付节点。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600&display=swap"></noscript>
+  <style>
+    /* BrandCraft System: Console Precision (专业级工具工作台风) | mode=operate | lang=zh */
+    :root {
+      --bg: #f7f8fa;
+      --bg-alt: #eef1f5;
+      --bg-dark: #11161f;
+      --surface: #ffffff;
+      --surface-dark: #19202c;
+      --ink: #111827;
+      --ink-muted: #4b5563;
+      --ink-on-dark: #f3f4f6;
+      --ink-muted-on-dark: #9ca3af;
+      --accent: #0f62fe;
+      --accent-hover: #0353e9;
+      --accent-ink: #ffffff;
+      --ok: #15803d;
+      --warn: #b45309;
+      --hairline: #e2e6ec;
+
+      --font-display: 'IBM Plex Sans', 'PingFang SC', 'HarmonyOS Sans SC', 'Noto Sans SC', 'Microsoft YaHei UI', sans-serif;
+      --font-body: 'IBM Plex Sans', 'PingFang SC', 'HarmonyOS Sans SC', 'Noto Sans SC', 'Microsoft YaHei UI', sans-serif;
+      --font-mono: 'JetBrains Mono', 'Cascadia Mono', ui-monospace, monospace;
+
+      --text-hero: 1.5rem;
+      --text-heading: 1.0625rem;
+      --text-body: 0.9375rem;
+      --text-sm: 0.8125rem;
+
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --container-max: 1360px;
+      --ease-craft: cubic-bezier(0.22, 1, 0.36, 1);
+      --dur-craft: 150ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow-x: clip;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: var(--text-body);
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, input, select { font-family: inherit; }
+    button { cursor: pointer; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--font-mono); }
+
+    :where(a, button, input, select, [tabindex]):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container-max);
+      margin-inline: auto;
+      padding-inline: clamp(16px, 3vw, 36px);
+    }
+
+    /* Compact 54px Operational Topbar (No Marketing Hero!) */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 54px;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 1rem;
+    }
+
+    .brand-icon { width: 18px; height: 18px; }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    .nav a { transition: color var(--dur-craft) var(--ease-craft); }
+    .nav a:hover, .nav a[aria-current="page"] { color: var(--ink); font-weight: 500; }
+
+    /* Workspace Main Layout */
+    .workspace {
+      padding-block: 24px 56px;
+    }
+
+    .ws-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .ws-title-group h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: var(--text-hero);
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .ws-subtitle {
+      margin: 2px 0 0;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    .cta-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      transition: background-color var(--dur-craft) var(--ease-craft);
+    }
+
+    .cta-primary:hover { background: var(--accent-hover); }
+
+    /* 1px Hairline Summary Ledger Strip (Zero left-border accent cards) */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+      margin-bottom: 20px;
+    }
+
+    .summary-cell {
+      padding: 16px 20px;
+      border-right: 1px solid var(--hairline);
+    }
+
+    .summary-cell:last-child { border-right: 0; }
+
+    .summary-label {
+      display: block;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .summary-val {
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .summary-note {
+      display: block;
+      margin-top: 4px;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    /* Filter Bar + Segmented View Control */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .segments {
+      display: inline-grid;
+      grid-auto-flow: column;
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      padding: 2px;
+    }
+
+    .seg {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: var(--text-sm);
+      transition: background-color var(--dur-craft) var(--ease-craft), color var(--dur-craft) var(--ease-craft);
+    }
+
+    .seg[aria-selected="true"] {
+      background: var(--ink);
+      color: var(--surface);
+      font-weight: 500;
+    }
+
+    .search-input {
+      width: 260px;
+      max-width: 100%;
+      padding: 7px 12px;
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: var(--text-sm);
+      transition: border-color var(--dur-craft) var(--ease-craft);
+    }
+
+    .search-input:focus { border-color: var(--accent); }
+
+    /* Operational Split: Data Table + Detail Inspector */
+    .board-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .table-surface {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--text-sm);
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--hairline);
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--bg-alt);
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    tbody tr {
+      cursor: pointer;
+      transition: background-color var(--dur-craft) var(--ease-craft);
+    }
+
+    tbody tr:hover { background: var(--bg); }
+    tbody tr[aria-selected="true"] { background: var(--bg-alt); }
+    tbody tr:last-child td { border-bottom: 0; }
+
+    .num-col { text-align: right; }
+    .state-ok { color: var(--ok); font-weight: 500; }
+    .state-warn { color: var(--warn); font-weight: 500; }
+
+    .empty-state {
+      padding: 44px 24px;
+      text-align: center;
+      color: var(--ink-muted);
+    }
+
+    .empty-state h2 {
+      margin: 0 0 8px;
+      font-size: var(--text-heading);
+      color: var(--ink);
+    }
+
+    .empty-state p {
+      margin: 0 0 16px;
+      font-size: var(--text-sm);
+    }
+
+    .reset-link {
+      appearance: none;
+      border: 1px solid var(--hairline);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      font-size: var(--text-sm);
+    }
+
+    .inspector {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-md);
+      padding: 20px;
+    }
+
+    .inspector h2 {
+      margin: 0 0 14px;
+      font-size: var(--text-heading);
+      font-weight: 600;
+    }
+
+    .kv-list {
+      margin: 0;
+      padding: 0;
+    }
+
+    .kv-list div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding-block: 10px;
+      border-bottom: 1px solid var(--hairline);
+      font-size: var(--text-sm);
+    }
+
+    .kv-list dt { color: var(--ink-muted); }
+    .kv-list dd { margin: 0; color: var(--ink); font-weight: 500; }
+
+    @media (max-width: 980px) {
+      .summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .summary-cell:nth-child(2) { border-right: 0; }
+      .summary-cell:nth-child(1), .summary-cell:nth-child(2) { border-bottom: 1px solid var(--hairline); }
+      .board-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (max-width: 640px) {
+      .nav a:nth-child(3) { display: none; }
+      .search-input { width: 100%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#workspace" class="brand">
+        <svg class="brand-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="16" height="16" rx="3" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M5.5 10H14.5M10 5.5V14.5" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span>Meridian</span>
+      </a>
+      <nav class="nav" aria-label="工作台导航">
+        <a href="#workspace" aria-current="page">预算台账</a>
+        <a href="#ledger">算力核销</a>
+        <a href="#inspector">节点审计</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="workspace" class="container workspace">
+    <div class="ws-header">
+      <div class="ws-title-group">
+        <h1>2027 Q1 研发预算与算力核销台</h1>
+        <p class="ws-subtitle tabular-nums">财务账期：2027-01-01 至 2027-03-31 · 币种 CNY</p>
+      </div>
+      <button type="button" class="cta-primary" id="exportBtn">导出对账 CSV</button>
+    </div>
+
+    <section class="summary-strip tabular-nums" aria-label="季度预算汇总">
+      <div class="summary-cell">
+        <span class="summary-label">季度批复总额</span>
+        <strong class="summary-val">¥ 1,480,000</strong>
+        <span class="summary-note">共 5 个活跃专项</span>
+      </div>
+      <div class="summary-cell">
+        <span class="summary-label">已核销支出</span>
+        <strong class="summary-val">¥ 612,450</strong>
+        <span class="summary-note">执行进度 41.4%</span>
+      </div>
+      <div class="summary-cell">
+        <span class="summary-label">待复核单据</span>
+        <strong class="summary-val">¥ 94,200</strong>
+        <span class="summary-note">2 笔算力账单待签批</span>
+      </div>
+      <div class="summary-cell">
+        <span class="summary-label">可用结余</span>
+        <strong class="summary-val">¥ 773,350</strong>
+        <span class="summary-note">预计可支撑 54 天</span>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div class="segments" role="tablist" aria-label="按核销状态筛选">
+        <button type="button" role="tab" class="seg" aria-selected="true" data-filter="all">全部专项 (4)</button>
+        <button type="button" role="tab" class="seg" aria-selected="false" data-filter="active">正常执行 (3)</button>
+        <button type="button" role="tab" class="seg" aria-selected="false" data-filter="pending">待复核 (1)</button>
+        <button type="button" role="tab" class="seg" aria-selected="false" data-filter="archived">已冻结 (0)</button>
+      </div>
+      <input type="search" class="search-input" id="searchInput" placeholder="检索专项编号或负责人" aria-label="检索专项编号或负责人">
+    </div>
+
+    <section class="board-grid" id="ledger" aria-label="专项预算明细">
+      <div class="table-surface">
+        <table id="ledgerTable" class="tabular-nums">
+          <thead>
+            <tr>
+              <th>专项编号</th>
+              <th>项目名称</th>
+              <th>负责人</th>
+              <th>状态</th>
+              <th class="num-col">季度额度</th>
+              <th class="num-col">已核销</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+        <div class="empty-state" id="emptyState" hidden>
+          <h2>当前筛选条件下暂无单据</h2>
+          <p>该状态或检索词下没有匹配的研发预算记录。</p>
+          <button type="button" class="reset-link" id="resetFilter">恢复显示全部专项</button>
+        </div>
+      </div>
+
+      <aside class="inspector tabular-nums" id="inspector" aria-label="选中专项详情">
+        <h2 id="inspTitle">PRJ-204 · 多模态推理网关</h2>
+        <dl class="kv-list">
+          <div><dt>预算科目</dt><dd id="inspCat">GPU 推理集群租赁</dd></div>
+          <div><dt>负责人</dt><dd id="inspOwner">林知行</dd></div>
+          <div><dt>季度批复</dt><dd id="inspBudget" class="mono">¥ 520,000</dd></div>
+          <div><dt>已核销金额</dt><dd id="inspSpent" class="mono">¥ 248,600</dd></div>
+          <div><dt>最近入账日</dt><dd id="inspDate" class="mono">2027-01-02</dd></div>
+        </dl>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const records = [
+      { id: 'PRJ-204', name: '多模态推理网关', owner: '林知行', status: 'active', statusText: '正常执行', cat: 'GPU 推理集群租赁', budget: '¥ 520,000', spent: '¥ 248,600', date: '2027-01-02' },
+      { id: 'PRJ-209', name: '离线端侧语音合成', owner: '周予安', status: 'active', statusText: '正常执行', cat: '语音标注与评测集', budget: '¥ 340,000', spent: '¥ 136,200', date: '2026-12-29' },
+      { id: 'PRJ-215', name: '自动化回归沙盒底座', owner: '陈默', status: 'pending', statusText: '待复核', cat: '容器节点扩容账单', budget: '¥ 380,000', spent: '¥ 142,850', date: '2027-01-01' },
+      { id: 'PRJ-221', name: '跨端设计令牌编译器', owner: '许清禾', status: 'active', statusText: '正常执行', cat: '研发工具链维护', budget: '¥ 240,000', spent: '¥ 84,800', date: '2026-12-27' }
+    ];
+
+    let currentFilter = 'all';
+    let selectedId = 'PRJ-204';
+
+    const tbody = document.getElementById('ledgerBody');
+    const tableEl = document.getElementById('ledgerTable');
+    const emptyEl = document.getElementById('emptyState');
+    const searchEl = document.getElementById('searchInput');
+
+    function updateInspector(rec) {
+      if (!rec) return;
+      document.getElementById('inspTitle').textContent = rec.id + ' · ' + rec.name;
+      document.getElementById('inspCat').textContent = rec.cat;
+      document.getElementById('inspOwner').textContent = rec.owner;
+      document.getElementById('inspBudget').textContent = rec.budget;
+      document.getElementById('inspSpent').textContent = rec.spent;
+      document.getElementById('inspDate').textContent = rec.date;
+    }
+
+    function render() {
+      const q = searchEl.value.trim().toLowerCase();
+      const filtered = records.filter((r) => {
+        const matchTab = currentFilter === 'all' || r.status === currentFilter;
+        const matchQ = !q || r.id.toLowerCase().includes(q) || r.name.toLowerCase().includes(q) || r.owner.toLowerCase().includes(q);
+        return matchTab && matchQ;
+      });
+
+      if (!filtered.length) {
+        tableEl.hidden = true;
+        emptyEl.hidden = false;
+        return;
+      }
+
+      tableEl.hidden = false;
+      emptyEl.hidden = true;
+      if (!filtered.some((r) => r.id === selectedId)) selectedId = filtered[0].id;
+
+      tbody.innerHTML = filtered.map((r) => `
+        <tr tabindex="0" aria-selected="${r.id === selectedId}" data-id="${r.id}">
+          <td class="mono">${r.id}</td>
+          <td>${r.name}</td>
+          <td>${r.owner}</td>
+          <td class="${r.status === 'pending' ? 'state-warn' : 'state-ok'}">${r.statusText}</td>
+          <td class="num-col mono">${r.budget}</td>
+          <td class="num-col mono">${r.spent}</td>
+        </tr>`).join('');
+
+      tbody.querySelectorAll('tr').forEach((tr) => {
+        const pick = () => {
+          selectedId = tr.dataset.id;
+          render();
+        };
+        tr.addEventListener('click', pick);
+        tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+      });
+
+      updateInspector(filtered.find((r) => r.id === selectedId));
+    }
+
+    document.querySelectorAll('.seg').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.seg').forEach((b) => b.setAttribute('aria-selected', 'false'));
+        btn.setAttribute('aria-selected', 'true');
+        currentFilter = btn.dataset.filter;
+        render();
+      });
+    });
+
+    searchEl.addEventListener('input', render);
+    document.getElementById('resetFilter').addEventListener('click', () => {
+      currentFilter = 'all';
+      searchEl.value = '';
+      document.querySelectorAll('.seg').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.filter === 'all')));
+      render();
+    });
+    document.getElementById('exportBtn').addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      btn.textContent = '已生成对账单';
+      setTimeout(() => { btn.textContent = '导出对账 CSV'; }, 1400);
+    });
+
+    render();
+  </script>
+</body>
+</html>

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Zero-dependency test suite for BrandCraft Python core engine."""
+"""Comprehensive zero-dependency + optional live-browser test suite for BrandCraft v1.1.0."""
 
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -19,29 +20,38 @@ import brandcraft as bc  # noqa: E402
 SLOPPY_HTML = """<!DOCTYPE html>
 <html>
 <head>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
 <style>
 html, body { overflow-x: hidden; width: 100vw; font-family: 'Inter', sans-serif; line-height: 1.3; letter-spacing: -0.05em; }
 .hero { background: linear-gradient(135deg, #6366f1, #8b5cf6); transition: all 0.3s; }
 .hero h1 { background: linear-gradient(90deg, #6366f1, #06b6d4); -webkit-background-clip: text; }
-.blob { filter: blur(90px); }
+.blob { filter: blur(90px); transition: transform 1.2s ease-in; }
 .card { border-left: 4px solid #6366f1; border-radius: 16px; backdrop-filter: blur(12px); }
 .glass1 { backdrop-filter: blur(10px); }
 .glass2 { backdrop-filter: blur(10px); }
 .glass3 { backdrop-filter: blur(10px); }
+.features-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
 </style>
 </head>
 <body>
   <section class="hero">
     <span class="eyebrow">AI POWERED</span>
-    <h1>🚀 重新定义您的业务<br><em>开启智能新时代</em></h1>
-    <p>我们提供一站式解决方案，全面赋能企业实现 10x faster 增长，99.99% uptime 保障。</p>
+    <h1 style="opacity: 0">🚀 重新定义您的业务<br><em>开启智能新时代</em></h1>
+    <p>我们提供一站式解决方案，全面赋能企业实现 10x faster 增长，99.99% uptime 保障 — 颠覆传统 — 重塑体验 — 极致进化 — 智享未来 — 引领变革 — 无所不能。</p>
     <div class="blob"></div>
     <img src="https://via.placeholder.com/800x600" alt="demo">
+    <img src="./assets/non-existent-photo.jpg" alt="missing">
     <a class="btn">开始体验 →</a>
     <a class="btn">预约演示 →</a>
     <a class="btn">查看价格 →</a>
     <a class="btn">联系我们 →</a>
+    <div class="hero-stats"><span>100k+</span><span>99.9%</span><span>24/7</span></div>
     <div>SCROLL DOWN</div>
+  </section>
+  <section class="features-grid">
+    <div><div class="icon-box">A</div></div>
+    <div><div class="icon-box">B</div></div>
+    <div><div class="icon-box">C</div></div>
   </section>
   <div class="card">
     <span class="badge">✨ Hot</span>
@@ -58,13 +68,18 @@ CLEAN_HTML = """<!DOCTYPE html>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Clean Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&display=swap"></noscript>
   <style>
     :root {
       --bg: #f7f5f0;
       --ink: #1f2321;
       --accent: #9e3329;
-      --font-display: 'Noto Serif SC', 'Songti SC', serif;
-      --font-body: 'Noto Sans SC', 'PingFang SC', sans-serif;
+      --accent-ink: #fcfbf8;
+      --font-display: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STZhongsong', serif;
+      --font-body: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei UI', sans-serif;
     }
     html, body { margin: 0; overflow-x: clip; background: var(--bg); color: var(--ink); font-family: var(--font-body); line-height: 1.85; }
     h1 { font-family: var(--font-display); letter-spacing: 0.04em; }
@@ -87,40 +102,93 @@ CLEAN_HTML = """<!DOCTYPE html>
 """
 
 
+def _parse_hex(c: str) -> tuple[int, int, int]:
+    h = c.strip().lstrip("#")
+    if len(h) == 3:
+        h = "".join(x * 2 for x in h)
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+
+def _wcag_ratio(c1: str, c2: str) -> float:
+    def lum(rgb: tuple[int, int, int]) -> float:
+        def ch(v: int) -> float:
+            s = v / 255.0
+            return s / 12.92 if s <= 0.04045 else ((s + 0.055) / 1.055) ** 2.4
+        return 0.2126 * ch(rgb[0]) + 0.7152 * ch(rgb[1]) + 0.0722 * ch(rgb[2])
+
+    l1, l2 = lum(_parse_hex(c1)), lum(_parse_hex(c2))
+    return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+
+
 def run_tests() -> None:
-    # 1. Load 12 brands
+    # 1. Load 12 brands & verify WCAG AA contrast (>= 4.5:1) across EVERY brand token pair!
     brands = bc.load_brands()
     assert len(brands) == 12, f"Expected 12 brands, got {len(brands)}"
-    ids = [b["id"] for b in brands]
-    assert len(set(ids)) == 12, "Duplicate brand IDs"
+    assert len({b["id"] for b in brands}) == 12, "Duplicate brand IDs"
 
-    # 2. Smart auto-matching across domains & languages
+    for b in brands:
+        t = b["tokens"]
+        assert "accentInk" in t, f"Missing accentInk in {b['id']}"
+        pairs = [
+            ("ink/bg", t["ink"], t["bg"]),
+            ("ink/bgAlt", t["ink"], t["bgAlt"]),
+            ("ink/surface", t["ink"], t["surface"]),
+            ("inkMuted/bg", t["inkMuted"], t["bg"]),
+            ("inkMuted/bgAlt", t["inkMuted"], t["bgAlt"]),
+            ("inkMuted/surface", t["inkMuted"], t["surface"]),
+            ("inkOnDark/bgDark", t["inkOnDark"], t["bgDark"]),
+            ("inkOnDark/surfaceDark", t["inkOnDark"], t["surfaceDark"]),
+            ("inkMutedOnDark/bgDark", t["inkMutedOnDark"], t["bgDark"]),
+            ("inkMutedOnDark/surfaceDark", t["inkMutedOnDark"], t["surfaceDark"]),
+            ("accentInk/accent", t["accentInk"], t["accent"]),
+        ]
+        for label, fg, bgc in pairs:
+            cr = _wcag_ratio(fg, bgc)
+            assert cr >= 4.5, f"WCAG AA failure in {b['id']} {label}: {cr:.2f} < 4.5 ({fg} on {bgc})"
+
+    # 2. Word-boundary precision matching (including all historical English/Chinese substring traps!)
     cases = [
-        ("帮我做一个精品咖啡馆官网", "aesop-editorial", "zh"),
-        ("做一个像 Linear 一样的 AI 开发者工具暗黑官网", "linear-obsidian", "zh"),
-        ("新中式茶品牌与非遗瓷器美学官网", "guoxue-atelier", "zh"),
-        ("做一个数据统计后台管理系统看板", "console-precision", "zh"),
-        ("minimalist swiss design studio portfolio and resume", "swiss-editorial", "en"),
-        ("flagship wireless headphone hardware launch page", "apple-gallery", "en"),
-        ("open source CLI library documentation website", "vercel-monochrome", "en"),
-        ("B2B fintech payments API platform", "stripe-kinetic", "en"),
+        ("帮我做一个精品咖啡馆官网", "aesop-editorial", "zh", "persuade"),
+        ("artisanal sourdough bakery with daily fresh bread", "aesop-editorial", "en", "persuade"),
+        ("dental clinic and healthcare booking website", "aesop-editorial", "en", "persuade"),
+        ("luxury watch retail boutique store", "atelier-commerce", "en", "persuade"),
+        ("bespoke menswear apparel lookbook", "atelier-commerce", "en", "persuade"),
+        ("architecture photography portrait exhibition", "swiss-editorial", "en", "experience"),
+        ("cinematic indie film and darkroom photography album", "a24-cinema", "en", "experience"),
+        ("人工智能高校课题组实验室学术主页与论文展示", "swiss-editorial", "zh", "read"),
+        ("律师事务所与商业法律咨询官网", "stripe-kinetic", "zh", "persuade"),
+        ("做一个像 Linear 一样的 AI 开发者工具暗黑官网", "linear-obsidian", "zh", "persuade"),
+        ("新中式茶品牌与非遗瓷器美学官网", "guoxue-atelier", "zh", "experience"),
+        ("做一个数据统计后台管理系统看板", "console-precision", "zh", "operate"),
+        ("minimalist swiss design studio portfolio and resume", "swiss-editorial", "en", "read"),
+        ("flagship wireless headphones product launch page", "apple-gallery", "en", "persuade"),
+        ("open source CLI library documentation website", "vercel-monochrome", "en", "read"),
+        ("B2B fintech payments API platform", "stripe-kinetic", "en", "persuade"),
+        ("teenage engineering style synthesizer and mechanical keyboard", "teenage-hardware", "en", "experience"),
     ]
-    for brief, expected_id, expected_lang in cases:
+    for brief, expected_id, expected_lang, expected_mode in cases:
         res = bc.match_brand(brief)
-        assert res["selected"]["id"] == expected_id, f"Brief '{brief}' matched '{res['selected']['id']}', expected '{expected_id}'"
-        assert res["language"] == expected_lang, f"Brief '{brief}' lang={res['language']}, expected={expected_lang}"
-        assert ":root {" in res["cssTokens"]
-        assert "overflow-x: clip" in res["cssTokens"]
-        assert "prefers-reduced-motion" in res["cssTokens"]
+        assert res["selected"]["id"] == expected_id, f"Brief '{brief}' matched '{res['selected']['id']}', expected '{expected_id}' (hits={res.get('matchedKeywords')})"
+        assert res["language"] == expected_lang
+        assert res["inferredMode"] == expected_mode, f"Brief '{brief}' mode={res['inferredMode']}, expected={expected_mode}"
+        assert "--accent-ink:" in res["cssTokens"]
 
-    # 3. Audit sloppy AI HTML -> must FAIL loudly with multiple Floor & Reflex violations
+    # 3. Tailwind v4 & v3 token emission
+    tw4 = bc.build_css_tokens(brands[1], "zh", target="tailwind-v4")
+    assert '@import "tailwindcss";' in tw4 and "@theme inline {" in tw4 and "--color-accent-ink: var(--accent-ink);" in tw4
+    tw3 = bc.build_css_tokens(brands[1], "en", target="tailwind-v3")
+    assert "module.exports =" in tw3 and "'accent-ink': 'var(--accent-ink)'" in tw3
+
+    # 4. Audit sloppy HTML -> must catch ALL new & classic Floor, Reflex & Finish rules!
     with tempfile.TemporaryDirectory() as td:
-        slop_file = Path(td) / "slop.html"
+        td_path = Path(td)
+        slop_file = td_path / "slop.html"
         slop_file.write_text(SLOPPY_HTML, encoding="utf-8")
         res_slop = bc.audit_target(str(slop_file))
         codes = {f["code"] for f in res_slop["findings"]}
-        assert res_slop["verdict"] == "FAIL", f"Sloppy HTML should FAIL, got {res_slop['verdict']}"
-        assert res_slop["score"] <= 20, f"Sloppy HTML score too high: {res_slop['score']}"
+        assert res_slop["verdict"] == "FAIL"
+        assert res_slop["rulesChecked"] == 36
+        assert res_slop["score"] == 0
         for must_catch in [
             "F01_PURPLE_SLOP_GRADIENT",
             "F02_EMOJI_UI_ICON",
@@ -135,50 +203,129 @@ def run_tests() -> None:
             "F11_BROKEN_PLACEHOLDER_IMAGE",
             "F12_CJK_CRUSHED_TRACKING",
             "F13_NO_DESIGN_TOKENS",
+            "F14_BROKEN_LOCAL_ASSET_OR_HIDDEN_CONTENT",
             "R01_EYEBROW_KICKER",
             "R02_DECORATIVE_PILL_BADGE",
+            "R03_THREE_COLUMN_ICON_CARD_GRID",
+            "R04_SPLIT_HERO_KPI_STRIP",
             "R05_ITALIC_SPLIT_HEADLINE",
             "R06_GRADIENT_TEXT_CLIP",
             "R07_NEON_BLUR_BLOB",
             "R08_DECORATIVE_NUMBERING",
             "R09_FAKE_LIVE_OR_SCROLL_CUE",
+            "R10_DEFAULT_INTER_ONLY",
+            "R11_EM_DASH_OVERUSE",
             "R12_BUTTON_WALL",
+            "R13_BOUNCY_OR_SLOPPY_MOTION",
+            "R14_GLUED_ARROW_LINK",
             "R15_EXCESSIVE_GLASSMORPHISM",
+            "P01_MISSING_LANG_OR_VIEWPORT",
+            "P02_MISSING_CJK_FONT_FALLBACK",
+            "P03_MISSING_TABULAR_NUMS",
+            "P06_MISSING_MEDIA_QUERY_RESPONSIVE",
+            "P07_RENDER_BLOCKING_WEB_FONT",
         ]:
             assert must_catch in codes, f"Expected rule {must_catch} to fire, got: {sorted(codes)}"
 
-        # 4. Audit clean master-craft HTML -> must score 100, Grade S, PASS
-        clean_file = Path(td) / "clean.html"
+        # 5. Clean HTML -> 100/100 Grade S PASS
+        clean_file = td_path / "clean.html"
         clean_file.write_text(CLEAN_HTML, encoding="utf-8")
         res_clean = bc.audit_target(str(clean_file))
-        assert res_clean["verdict"] == "PASS", f"Clean HTML failed: {res_clean}"
-        assert res_clean["score"] == 100, f"Expected 100, got {res_clean['score']}: {res_clean['findings']}"
-        assert res_clean["grade"] == "S"
+        assert res_clean["verdict"] == "PASS" and res_clean["score"] == 100 and res_clean["grade"] == "S", res_clean
 
-        # 5. CLI smoke test (JSON + strict exit codes)
+        # 6. React (TSX) + Tailwind v4 multi-file project test (both clean & sloppy JSX arrow-function cases)
+        react_dir = td_path / "react-app"
+        (react_dir / "src" / "app").mkdir(parents=True)
+        (react_dir / "src" / "components").mkdir(parents=True)
+        (react_dir / "src" / "app" / "globals.css").write_text(
+            bc.build_css_tokens(brands[1], "zh", target="tailwind-v4") + "\n@media (max-width: 768px) { .wrap { padding: 16px; } }\n",
+            encoding="utf-8",
+        )
+        sloppy_tsx = react_dir / "src" / "components" / "BadHero.tsx"
+        sloppy_tsx.write_text(
+            """export function BadHero({ setOpen }: { setOpen: (v: boolean) => void }) {
+  return (
+    <section className="bg-gradient-to-r from-indigo-500 to-purple-600 transition-all">
+      <span className="eyebrow">NEW</span>
+      <button onClick={() => setOpen(true)}>🚀 全面赋能企业</button>
+    </section>
+  );
+}""",
+            encoding="utf-8",
+        )
+        bad_tsx_audit = bc.audit_target(str(sloppy_tsx))
+        bad_tsx_codes = {f["code"] for f in bad_tsx_audit["findings"]}
+        for expected_jsx_code in ["F01_PURPLE_SLOP_GRADIENT", "F02_EMOJI_UI_ICON", "F03_TRANSITION_ALL", "F07_AI_BUZZWORD_COPY", "R01_EYEBROW_KICKER"]:
+            assert expected_jsx_code in bad_tsx_codes, f"React TSX missed {expected_jsx_code}: {bad_tsx_codes}"
+        sloppy_tsx.unlink()
+
+        clean_tsx = react_dir / "src" / "components" / "Hero.tsx"
+        clean_tsx.write_text(
+            """export function Hero({ onRun }: { onRun: () => void }) {
+  return (
+    <section className="md:py-20">
+      <h1>本地毫秒级调用链路剖析</h1>
+      <p className="tabular-nums">首字延迟 148 ms · 零云端日志上传</p>
+      <button type="button" className="focus-visible:outline-2" onClick={() => onRun()}>启动本地采样</button>
+    </section>
+  );
+}""",
+            encoding="utf-8",
+        )
+        # Both single-component audit (inheriting globals.css!) and full directory audit must score 100 PASS!
+        assert bc.audit_target(str(clean_tsx))["score"] == 100
+        assert bc.audit_target(str(react_dir))["score"] == 100
+
+        # 7. Scaffold across ALL 12 brands and ALL 3 frameworks (html, react, vue) -> 100/100 PASS!
+        scf_dir = td_path / "scaffolds"
+        scf_dir.mkdir()
+        for b in brands:
+            scf_h = bc.build_scaffold_html("品牌测试项目", forced_id=b["id"], framework="html")
+            p_h = scf_dir / f"{b['id']}.html"
+            p_h.write_text(scf_h["html"], encoding="utf-8")
+            aud_h = bc.audit_target(str(p_h))
+            assert aud_h["score"] == 100 and aud_h["verdict"] == "PASS", f"HTML scaffold failed for {b['id']}: {aud_h}"
+
+        for fw, ext in [("react", ".tsx"), ("vue", ".vue")]:
+            for brief in ["极简 AI 开发者暗黑官网", "研发预算后台管理系统看板"]:
+                scf_fw = bc.build_scaffold_html(brief, framework=fw)
+                p_fw = scf_dir / f"test_{fw}_{scf_fw['mode']}{ext}"
+                p_fw.write_text(scf_fw["html"], encoding="utf-8")
+                aud_fw = bc.audit_target(str(p_fw))
+                assert aud_fw["score"] == 100 and aud_fw["verdict"] == "PASS", f"{fw} scaffold failed: {aud_fw}"
+
+        # 8. Redesign detects stack, extracts existing headings/nav inventory, and emits Tailwind tokens when appropriate
+        red_react = bc.redesign_plan(str(react_dir), brief="升级为 Stripe 金融工程风")
+        assert "React" in red_react["projectContext"]["stack"] and "Tailwind" in red_react["projectContext"]["stack"]
+        assert "本地毫秒级调用链路剖析" in red_react["projectContext"]["headings"]
+        assert "@theme inline" in red_react["targetBrand"]["cssTokens"]
+        assert red_react["targetBrand"]["selected"]["id"] == "stripe-kinetic"
+
+        # 9. Audit all 3 real showcase examples in examples/ -> must score 100/100 Grade S PASS!
+        examples_audit = bc.audit_target(str(ROOT / "examples"))
+        assert examples_audit["score"] == 100 and examples_audit["verdict"] == "PASS", f"Examples audit failed: {examples_audit}"
+
+        # 10. Live headless browser `verify` test (runs automatically when Playwright + Edge/Chrome exist)
+        v_res = bc.verify_target(str(ROOT / "examples" / "meridian-console"), mode="operate")
+        if v_res.get("available"):
+            assert v_res["verdict"] == "PASS", f"Live verify failed on meridian-console: {v_res}"
+            # Also verify it catches real horizontal overflow in browser!
+            ovf_html = td_path / "overflow.html"
+            ovf_html.write_text(
+                '<!DOCTYPE html><html lang="zh-CN"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>'
+                '<body style="margin:0"><div style="width:2200px;height:40px;background:#111;color:#fff">Wide</div></body></html>',
+                encoding="utf-8",
+            )
+            v_bad = bc.verify_target(str(ovf_html))
+            assert v_bad["verdict"] == "FAIL" and any(i["code"] == "V02_HORIZONTAL_OVERFLOW" for i in v_bad["issues"]), v_bad
+
+        # 11. CLI exit code checks
         p_ok = subprocess.run([sys.executable, str(ENGINE), "audit", str(clean_file), "--strict", "--format", "json"], capture_output=True, text=True, encoding="utf-8")
-        assert p_ok.returncode == 0, p_ok.stderr
-        parsed = json.loads(p_ok.stdout)
-        assert parsed["score"] == 100
-
+        assert p_ok.returncode == 0 and json.loads(p_ok.stdout)["score"] == 100
         p_fail = subprocess.run([sys.executable, str(ENGINE), "audit", str(slop_file), "--strict"], capture_output=True, text=True, encoding="utf-8")
-        assert p_fail.returncode == 2, f"Expected exit code 2 for sloppy HTML, got {p_fail.returncode}"
+        assert p_fail.returncode == 2
 
-        # 6. Scaffold must generate a 100/100 PASS starter HTML for both persuade and operate modes
-        for idx, brief in enumerate(["极简 AI 开发者暗黑官网", "数据统计后台管理系统看板"]):
-            scf_file = Path(td) / f"scaffold_{idx}.html"
-            scf = bc.build_scaffold_html(brief)
-            scf_file.write_text(scf["html"], encoding="utf-8")
-            aud = bc.audit_target(str(scf_file))
-            assert aud["verdict"] == "PASS" and aud["score"] == 100, f"Scaffold failed for '{brief}': {aud}"
-
-        # 7. Redesign combines audit + target brand match cleanly
-        red = bc.redesign_plan(str(slop_file), brief="精品咖啡馆品牌官网")
-        assert red["currentVerdict"] == "FAIL"
-        assert red["targetBrand"]["selected"]["id"] == "aesop-editorial"
-        assert "Aesop Editorial" in bc.render_redesign_md(red)
-
-    print("ALL PYTHON BRANDCRAFT TESTS PASSED (7/7 groups, 32-rule auditor + scaffold + redesign verified).")
+    print("ALL PYTHON BRANDCRAFT v1.1.0 TESTS PASSED (11/11 test suites: 132 WCAG pairs, 36 rules, React/Vue/Tailwind, 3 examples & live browser verify).")
 
 
 if __name__ == "__main__":

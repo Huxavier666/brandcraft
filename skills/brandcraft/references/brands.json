@@ -1,6 +1,6 @@
 {
-  "version": "1.1.0",
-  "description": "12 curated world-class brand web design archetypes with WCAG-AA verified CSS tokens (including --accent-ink), Windows + macOS + CJK calibrated typography, spatial rhythm, motion physics, and anti-slop guardrails.",
+  "version": "1.2.0",
+  "description": "12 curated world-class brand web design archetypes with WCAG-AA verified CSS tokens (including --accent-ink), emotion/mood-aware routing, Windows + macOS + CJK calibrated typography, spatial rhythm, motion physics, and anti-slop guardrails.",
   "brands": [
     {
       "id": "apple-gallery",
@@ -13,6 +13,7 @@
       "summaryEn": "Photography-first museum gallery. Full-bleed alternating pure-white, parchment, and obsidian stages, monumental display scale, and a single calm Action Blue accent.",
       "bestFor": ["消费硬件", "旗舰产品发布", "智能设备", "品牌官网", "高端硬件展示", "摄影器材", "新能源汽车", "flagship", "hardware", "product launch", "apple", "smartphone", "consumer tech", "electric vehicle"],
       "keywords": ["apple", "苹果", "旗舰", "消费硬件", "手机", "耳机", "智能手表", "平板", "笔记本", "新能源汽车", "电动车", "智能汽车", "新品发布", "发布会", "徕卡", "音响", "极简官网", "高端产品", "product launch", "flagship", "smartphone", "headphones", "wearable", "electric vehicle", "automotive", "keynote"],
+      "moodKeywords": ["大气", "纯净", "通透", "旗舰感", "呼吸感", "苹果风", "大牌感", "纯粹", "现代极简", "iconic", "pristine", "pure", "grand", "crisp"],
       "tokens": {
         "bg": "#ffffff",
         "bgAlt": "#f5f5f7",
@@ -79,6 +80,7 @@
       "summaryEn": "Deep obsidian canvas (#08090a), hairline borders, high-precision product UI stages, optical negative display tracking, and disciplined chromatic restraint.",
       "bestFor": ["AI 产品", "开发者工具", "SaaS", "效率软件", "IDE", "Agent 平台", "工作流引擎", "devtool", "ai", "saas", "software", "linear", "productivity"],
       "keywords": ["linear", "raycast", "ai", "llm", "agent", "saas", "开发工具", "开发者", "效率工具", "软件官网", "代码编辑器", "大模型", "编程", "暗黑风", "黑曜石", "极客科技", "工作流", "devtool", "developer", "sdk", "workflow", "dark mode", "ide", "copilot"],
+      "moodKeywords": ["冷峻", "硬核", "未来感", "暗黑科技", "科技暗黑", "精密", "锐利", "锋利", "炫酷极客", "futuristic", "hardcore", "obsidian", "razor-sharp", "sleek dark"],
       "tokens": {
         "bg": "#08090a",
         "bgAlt": "#0e1013",
@@ -145,6 +147,7 @@
       "summaryEn": "Deep navy ink (#0a2540) on crisp white and ice-slate canvases, subtle architectural column hairlines, tabular numbers, and vivid marine-blue precision.",
       "bestFor": ["金融科技", "支付", "B2B 平台", "企业服务", "律所咨询", "数据平台", "云服务", "API 基础设施", "fintech", "b2b", "enterprise", "stripe", "payments", "cloud", "consulting"],
       "keywords": ["stripe", "金融", "支付", "银行", "量化", "企业官网", "企业服务", "律所", "律师", "咨询公司", "商业咨询", "b2b", "云平台", "云服务", "数据服务", "api", "基础设施", "fintech", "payment", "enterprise", "billing", "finance", "consulting", "law firm", "legal", "cloud"],
+      "moodKeywords": ["专业可靠", "稳重", "可信", "现代商务", "国际化", "权威", "trustworthy", "reliable", "authoritative", "corporate", "confident"],
       "tokens": {
         "bg": "#ffffff",
         "bgAlt": "#f6f9fc",
@@ -211,6 +214,7 @@
       "summaryEn": "Warm mineral paper canvas, sculpted serif headlines, asymmetric editorial spacing, hairline book dividers, and tactile restraint with zero card-box clutter.",
       "bestFor": ["咖啡馆", "烘焙甜品", "香氛护肤", "精品酒店", "民宿", "医疗诊所", "心理疗愈", "餐饮", "花店", "生活方式", "cafe", "coffee", "bakery", "hotel", "skincare", "clinic", "wellness", "restaurant"],
       "keywords": ["aesop", "kinfolk", "咖啡", "咖啡馆", "香氛", "护肤", "美妆", "民宿", "精品酒店", "酒店", "餐厅", "餐饮", "料理", "烘焙", "面包", "甜品", "书店", "花店", "手作", "生活方式", "画册", "诊所", "口腔", "医疗健康", "心理咨询", "瑜伽", "疗愈", "宠物", "婚礼", "coffee", "cafe", "botanical", "hotel", "restaurant", "bakery", "sourdough", "fragrance", "skincare", "clinic", "dental", "healthcare", "wellness", "spa", "yoga", "florist"],
+      "moodKeywords": ["温柔", "治愈", "柔和", "温暖", "松弛", "松弛感", "可爱", "清新", "自然", "文艺", "慢生活", "慵懒", "亲切", "静谧", "舒缓", "奶油色", "暖调", "gentle", "tender", "warm", "cozy", "healing", "soothing", "cute", "lovely", "soft", "organic", "calm", "serene", "intimate"],
       "tokens": {
         "bg": "#f6f4ee",
         "bgAlt": "#ebe6dc",
@@ -276,6 +280,7 @@
       "summaryEn": "Matte anodized light-grey canvas, schematic 1px grid precision, Dieter Rams functional minimalism, tactile interactive dials/switches, and surgical safety-orange accents.",
       "bestFor": ["工业设计", "音频设备", "合成器", "硬件创客", "机械键盘", "创意硬件工具", "硬件实验室", "audio", "synthesizer", "industrial design", "keyboard", "hardware lab", "maker"],
       "keywords": ["工业设计", "音频设备", "音乐硬件", "合成器", "机械键盘", "客制化键盘", "创客", "硬件实验室", "电子制作", "博朗", "teenage engineering", "braun", "dieter rams", "nothing phone", "industrial design", "synthesizer", "drum machine", "mechanical keyboard", "hardware maker", "gadget"],
+      "moodKeywords": ["复古未来", "机械感", "玩具感", "俏皮极客", "机能风", "电子潮酷", "playful", "tactile", "retro-futuristic", "quirky", "mechanical", "funky"],
       "tokens": {
         "bg": "#f2f2ef",
         "bgAlt": "#e6e6e1",
@@ -342,6 +347,7 @@
       "summaryEn": "Clean white and soft fog-grey product showroom, studio-lit full-bleed imagery separated by crisp white gutters, single engineering-blue action pills, and charcoal footer.",
       "bestFor": ["无人机", "运动相机", "户外装备", "具身智能机器人", "3C 商城", "智能家电", "drone", "camera", "robotics", "outdoor", "dji", "smart home"],
       "keywords": ["大疆", "dji", "无人机", "运动相机", "云台", "影像器材", "户外装备", "露营装备", "机器人", "具身智能", "智能家居", "家电", "数码展厅", "3c", "drone", "action camera", "gimbal", "robotics", "outdoor gear", "smart home", "electronics"],
+      "moodKeywords": ["动感", "硬朗", "力量感", "运动感", "探索感", "影棚质感", "sporty", "adventurous", "energetic", "kinetic", "studio-lit"],
       "tokens": {
         "bg": "#ffffff",
         "bgAlt": "#f5f7f9",
@@ -407,6 +413,7 @@
       "summaryEn": "Monumental grotesque typography as architecture, strict Swiss grid tension, gallery white paper, stark black ink, and a single sharp vermilion accent.",
       "bestFor": ["设计工作室", "建筑事务所", "高校课题组", "学术主页", "艺术展览", "杂志期刊", "新闻门户", "个人简历", "作品集", "agency", "studio", "exhibition", "portfolio", "resume", "architecture", "academic", "research lab"],
       "keywords": ["工作室", "设计机构", "建筑", "建筑设计", "室内设计", "空间设计", "展览", "艺术展", "策展", "活动官网", "峰会", "论坛", "期刊", "杂志", "新闻", "简历", "个人简历", "个人主页", "作品集", "平面设计", "瑞士", "学术", "课题组", "实验室学术", "高校", "学院", "研究院", "科研", "论文", "毕业设计", "课程展示", "studio", "agency", "portfolio", "resume", "cv", "exhibition", "architecture", "interior design", "editorial", "magazine", "conference", "swiss", "academic", "university", "research group", "faculty"],
+      "moodKeywords": ["理性", "先锋", "犀利", "粗野主义", "学术严谨", "严肃", "秩序感", "几何张力", "brutalist", "rational", "avant-garde", "rigorous", "structured", "graphic"],
       "tokens": {
         "bg": "#fafaf8",
         "bgAlt": "#f0efe9",
@@ -472,6 +479,7 @@
       "summaryEn": "Contemporary Eastern minimalism: rice-paper light, pine-soot ink, deep celadon-slate dark bands, refined Song/Serif CJK cadence, generous open whitespace, and surgical cinnabar-red marks.",
       "bestFor": ["东方美学", "新中式", "茶品牌", "中式香氛", "非遗文化", "国风文创", "中式庭院", "博物馆", "书画展览", "历史文化", "汉服品牌", "oriental", "tea house", "museum", "heritage"],
       "keywords": ["中式", "新中式", "国风", "东方", "观夏", "故宫", "大明", "宋代", "茶", "茶叶", "春茶", "茶室", "瓷器", "陶器", "书画", "非遗", "博物馆", "文创", "中医", "草本", "古籍", "汉字", "诗词", "宣纸", "传统文化", "历史文化", "文旅", "guochao", "chinese heritage", "tea house", "porcelain", "oriental", "zen"],
+      "moodKeywords": ["雅致", "古韵", "禅意", "空灵", "淡雅", "水墨", "清雅", "温润", "古典", "山水意境", "风雅", "meditative", "tranquil", "ink-wash", "timeless"],
       "tokens": {
         "bg": "#f7f5f0",
         "bgAlt": "#ede8de",
@@ -537,6 +545,7 @@
       "summaryEn": "Pure monochrome light/dark precision with 1px structural hairline grids, crisp code previews, zero decorative shadows, and razor-sharp readability.",
       "bestFor": ["开源项目", "技术文档", "开发者博客", "CLI 工具", "组件库官网", "API 参考手册", "open source", "docs", "documentation", "tech blog", "library", "framework", "cli"],
       "keywords": ["开源", "开源项目", "技术文档", "文档站", "知识库", "技术博客", "组件库", "前端框架", "插件官网", "命令行", "cli", "github", "vercel", "docs", "documentation", "open source", "framework", "library", "npm package", "api reference", "changelog"],
+      "moodKeywords": ["纯黑白", "极客黑白", "极简克制", "无修饰", "零干扰", "monochrome", "stark", "austere", "no-nonsense"],
       "tokens": {
         "bg": "#ffffff",
         "bgAlt": "#fafafa",
@@ -601,8 +610,9 @@
       "theme": "dark",
       "summary": "胶片暗房黑底、电影宽银幕全出血画面、优雅暖白文字与极克制的片尾演职员表排版，极具叙事氛围与高级质感。",
       "summaryEn": "Film-stock darkroom canvas, widescreen full-bleed visuals, warm archival white type, dignified credit-roll typography, and subtle analog grain with zero neon slop.",
-      "bestFor": ["影视作品", "独立游戏", "音乐专辑", "摄影画廊", "纪录片", "播客", "艺术专题", "游戏官网", "film", "cinema", "indie game", "music", "photography", "podcast"],
-      "keywords": ["电影", "影视", "短片", "摄影集", "摄影画廊", "人像摄影", "游戏", "游戏官网", "独立游戏", "角色扮演", "音乐专辑", "乐队", "音乐节", "播客", "纪录片", "暗房", "剧场", "话剧", "a24", "mubi", "film", "cinema", "movie", "indie game", "gaming", "album", "soundtrack", "photography", "portrait exhibition", "documentary", "podcast"],
+      "bestFor": ["影视作品", "独立游戏", "角色与世界观主页", "音乐专辑", "摄影画廊", "纪录片", "播客", "艺术专题", "film", "cinema", "indie game", "character site", "music", "photography", "podcast"],
+      "keywords": ["电影", "影视", "短片", "摄影集", "摄影画廊", "人像摄影", "游戏", "游戏官网", "独立游戏", "角色扮演", "二次元", "虚拟主播", "vtuber", "oc", "设定集", "世界观", "角色主页", "龙娘", "音乐专辑", "乐队", "音乐节", "播客", "纪录片", "暗房", "剧场", "话剧", "a24", "mubi", "film", "cinema", "movie", "indie game", "gaming", "album", "soundtrack", "photography", "portrait exhibition", "documentary", "podcast", "character", "lore"],
+      "moodKeywords": ["浪漫", "梦幻", "月光", "夜色", "星空", "星辰", "紫罗兰", "暗夜", "神秘", "故事感", "叙事感", "宿命感", "电影感", "氛围感", "微光", "哥特", "幻想", "奇幻", "唯美", "深邃", "忧郁", "凄美", "romantic", "dreamy", "ethereal", "moonlight", "violet", "nocturne", "mystic", "mysterious", "fantasy", "cinematic", "moody", "atmospheric", "poetic", "melancholic", "gothic"],
       "tokens": {
         "bg": "#0c0c0b",
         "bgAlt": "#151513",
@@ -668,6 +678,7 @@
       "summaryEn": "Gallery-clean luxury e-commerce: crisp white canvas, 4:5 portrait lookbook photography, calm rectilinear typography, tactile variant selectors, and zero discount-sticker spam.",
       "bestFor": ["独立服装", "家居家具", "买手店", "珠宝腕表", "手作器物", "潮流品牌", "精品电商", "ecommerce", "fashion", "furniture", "boutique", "apparel", "jewelry", "watch"],
       "keywords": ["服装", "服饰", "女装", "男装", "潮牌", "家居", "家具", "软装", "买手店", "精品店", "在线商店", "电商", "商城", "珠宝", "首饰", "腕表", "手表", "包袋", "鞋履", "独立品牌", "fashion", "boutique", "retail", "store", "shop", "ecommerce", "furniture", "apparel", "menswear", "womenswear", "jewelry", "watch", "luxury", "lookbook"],
+      "moodKeywords": ["高级感", "冷淡", "冷淡风", "性冷淡", "清冷", "高冷", "轻奢", "奢华", "摩登", "时尚", "优雅", "极简高级", "质感", "chic", "haute", "aloof", "cool-toned", "refined", "sophisticated", "upscale"],
       "tokens": {
         "bg": "#ffffff",
         "bgAlt": "#f4f3ef",
@@ -733,6 +744,7 @@
       "summaryEn": "Zero marketing banner; opens straight into a live precision workspace with crisp 1px surface boundaries, tabular data alignment, IBM Carbon-grade clarity, and complete edge states.",
       "bestFor": ["后台管理系统", "数据看板", "仪表盘", "在线工具", "计算器", "规划器", "管理控制台", "教务与业务系统", "dashboard", "admin", "console", "tool", "utility", "calculator", "planner", "workbench"],
       "keywords": ["后台", "管理系统", "管理后台", "看板", "仪表盘", "控制台", "在线工具", "实用工具", "计算器", "换算器", "规划器", "排班", "统计分析", "数据可视化", "工作台", "业务系统", "教务系统", "dashboard", "admin", "console", "workbench", "utility", "calculator", "planner", "analytics", "crm", "erp", "backoffice"],
+      "moodKeywords": ["高效", "清爽实用", "高密度", "井井有条", "清晰直观", "efficient", "utilitarian", "focused", "organized", "productive"],
       "tokens": {
         "bg": "#f7f8fa",
         "bgAlt": "#eef1f5",

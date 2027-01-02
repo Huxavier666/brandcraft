@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * BrandCraft Core Engine v1.1.0 (Zero-Dependency Node.js 18+ ESM)
+ * BrandCraft Core Engine v1.2.0 (Zero-Dependency Node.js 18+ ESM)
  * Mirrors brandcraft.py 1:1 across all 12 WCAG-verified brand systems,
  * CSS/Tailwind tokens, HTML/React/Vue scaffolds, project-aware redesign,
  * 36-rule framework-intelligent Anti-AI-Slop auditor, and live browser verify bridge.
@@ -56,6 +56,18 @@ const CJK_FONT_HINTS = [
 
 const ASCII_TOKEN_RE = /^[a-z0-9 .+/&-]+$/i;
 
+const GENERIC_CONTAINER_KEYWORDS = new Set([
+  '个人主页', '个人网站', '官网', '企业官网', '品牌官网', '软件官网',
+  '活动官网', '插件官网', '主页', '网站', 'homepage', 'website', 'personal site',
+]);
+
+export const VISUAL_CHECKLIST = [
+  '主图裁切检查：查看桌面端与移动端截图，确认人物/角色主图未发生切脸、切头顶或切掉核心主体（必要时微调 object-position）。',
+  '标题遮挡检查：确认首屏与章节大标题落在干净留白或柔光渐隐区，未遮挡人物五官或核心视觉主体。',
+  '配色与主题一致性：确认实际渲染的明暗基调、强调色与锁定品牌及用户情绪主题一致，无违和跳色。',
+  '导航可读性检查：确认顶栏导航在背景图或深浅底色上对比度充足、单行不挤压、所有链接清晰可读可点。',
+];
+
 function escapeRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -101,7 +113,9 @@ export function inferMode(brief) {
   if (readKeys.some((k) => hasKeyword(low, raw, k))) return 'read';
   const expKeys = [
     '电影', '影视', '摄影集', '摄影画廊', '独立游戏', '游戏', '画廊', '展览', '艺术展', '国风', '新中式', '春茶', '茶室', '博物馆', '非遗',
+    '浪漫', '梦幻', '月光', '夜色', '紫罗兰', '星空', '故事感', '世界观', '设定集', '角色主页', '龙娘', '二次元', '虚拟主播', 'vtuber',
     'cinema', 'film', 'indie game', 'photography', 'gallery', 'exhibition', 'museum', 'heritage', 'oriental', 'synthesizer',
+    'romantic', 'dreamy', 'ethereal', 'moonlight', 'violet', 'fantasy', 'cinematic',
   ];
   if (expKeys.some((k) => hasKeyword(low, raw, k))) return 'experience';
   return 'persuade';
@@ -225,6 +239,39 @@ module.exports = {
   return `${rootBlock}\n\n${resetBlock}\n`;
 }
 
+export function buildSelectionReason(brand, lang, inferredMode, moodHits, domainHits, directHits, inspiredHits, isFallback = false) {
+  const isZh = lang === 'zh';
+  const shortZh = String(brand.summary || '').split('，')[0];
+  const shortEn = String(brand.summaryEn || brand.summary || '').split('.')[0];
+  const specificDomains = domainHits.filter((d) => !GENERIC_CONTAINER_KEYWORDS.has(d.toLowerCase()));
+
+  if (isFallback) {
+    return isZh
+      ? `需求未限定具体行业或情绪词，按 \`${inferredMode}\` 页面模式默认选用稳健耐看的 ${brand.zhName}（${shortZh}）。`
+      : `No explicit domain or mood cues detected; defaulted to ${brand.name} for \`${inferredMode}\` mode (${shortEn}).`;
+  }
+  if (directHits.length || inspiredHits.length) {
+    const refs = [...directHits, ...inspiredHits].slice(0, 3);
+    return isZh
+      ? `检测到需求点名了「${refs.join('、')}」风格标杆，直接锁定 ${brand.zhName}（${shortZh}）。`
+      : `Matched explicit style reference (${refs.join(', ')}), locking directly onto ${brand.name} (${shortEn}).`;
+  }
+  if (moodHits.length && specificDomains.length) {
+    return isZh
+      ? `综合「${moodHits.slice(0, 4).join('、')}」的情绪色彩意境与「${specificDomains.slice(0, 3).join('、')}」主题特征，选用 ${brand.zhName}（${shortZh}），兼顾氛围张力与高级克制感。`
+      : `Combined mood cues (${moodHits.slice(0, 4).join(', ')}) with subject signals (${specificDomains.slice(0, 3).join(', ')}) to select ${brand.name} (${shortEn}).`;
+  }
+  if (moodHits.length) {
+    return isZh
+      ? `识别到「${moodHits.slice(0, 4).join('、')}」的情绪与画面氛围诉求，选用 ${brand.zhName}（${shortZh}），避免冷硬白底平面模板冲淡浪漫或叙事意境。`
+      : `Matched emotional and atmospheric cues (${moodHits.slice(0, 4).join(', ')}), selecting ${brand.name} (${shortEn}).`;
+  }
+  const chosen = (specificDomains.length ? specificDomains : domainHits).slice(0, 4);
+  return isZh
+    ? `依据需求中的「${chosen.join('、')}」场景特征与 \`${inferredMode}\` 模式，匹配契合度最高的 ${brand.zhName}（${shortZh}）。`
+    : `Matched domain signals (${chosen.join(', ')}) and \`${inferredMode}\` mode to ${brand.name} (${shortEn}).`;
+}
+
 export function matchBrand(brief, { brandId = null, lang = 'auto', tokenTarget = 'css' } = {}) {
   const brands = loadBrands();
   const detectedLang = detectLanguage(brief, lang);
@@ -235,11 +282,16 @@ export function matchBrand(brief, { brandId = null, lang = 'auto', tokenTarget =
     if (!found) {
       throw new Error(`Unknown brand id: ${brandId}. Available: ${brands.map((x) => x.id).join(', ')}`);
     }
+    const selectionReason = detectedLang === 'zh'
+      ? `按显式指定的品牌编号 \`${brandId}\` 锁定 ${found.zhName}（${found.name}），直接启用其标准色彩令牌与版式规范。`
+      : `Locked directly onto ${found.name} (\`${brandId}\`) as explicitly requested.`;
     return {
       brief,
       language: detectedLang,
       inferredMode,
       matchedKeywords: [`direct:${brandId}`],
+      matchedMoods: [],
+      selectionReason,
       selected: found,
       alternatives: brands.filter((x) => x.id !== brandId).slice(0, 2),
       cssTokens: buildCssTokens(found, detectedLang, tokenTarget),
@@ -251,41 +303,62 @@ export function matchBrand(brief, { brandId = null, lang = 'auto', tokenTarget =
   const scored = brands.map((b) => {
     let score = 0;
     const hits = [];
+    const directHits = [];
+    const inspiredHits = [];
+    const moodHits = [];
+    const domainHits = [];
 
     if (hasKeyword(low, raw, b.id) || hasKeyword(low, raw, b.name) || raw.includes(b.zhName)) {
       score += 40;
+      directHits.push(b.id);
       hits.push(`direct:${b.id}`);
     }
     for (const ref of b.inspiredBy || []) {
       const parts = ref.split('/').map((p) => p.trim()).filter(Boolean);
       if (parts.some((p) => hasKeyword(low, raw, p))) {
         score += 28;
+        inspiredHits.push(ref);
         hits.push(`inspired:${ref}`);
+      }
+    }
+    for (const mk of b.moodKeywords || []) {
+      if (hasKeyword(low, raw, mk)) {
+        score += 12.5;
+        moodHits.push(mk);
+        hits.push(`mood:${mk}`);
       }
     }
     for (const kw of b.keywords || []) {
       if (hasKeyword(low, raw, kw)) {
-        const isCjk = /[\u4e00-\u9fff]/.test(kw);
-        score += (isCjk && kw.length >= 2) || kw.length >= 5 ? 9 : 6.5;
+        if (GENERIC_CONTAINER_KEYWORDS.has(kw.toLowerCase())) {
+          score += 3.5;
+        } else {
+          const isCjk = /[\u4e00-\u9fff]/.test(kw);
+          score += (isCjk && kw.length >= 2) || kw.length >= 5 ? 9 : 6.5;
+        }
+        domainHits.push(kw);
         hits.push(kw);
       }
     }
     for (const bf of b.bestFor || []) {
       if (hasKeyword(low, raw, bf)) {
         score += 6;
+        if (!domainHits.includes(bf)) domainHits.push(bf);
         if (!hits.includes(bf)) hits.push(bf);
       }
     }
     if (b.mode === inferredMode) score += 3.5;
 
-    return { score, brand: b, hits };
+    return { score, brand: b, hits, directHits, inspiredHits, moodHits, domainHits };
   });
 
   scored.sort((a, b) => b.score - a.score);
-  let selected = scored[0].brand;
+  const top = scored[0];
+  let selected = top.brand;
   let alternatives = scored.slice(1, 3).map((x) => x.brand);
+  const isFallback = top.score <= 3.5;
 
-  if (scored[0].score <= 3.5) {
+  if (isFallback) {
     const defaults = {
       operate: 'console-precision',
       read: 'swiss-editorial',
@@ -296,11 +369,18 @@ export function matchBrand(brief, { brandId = null, lang = 'auto', tokenTarget =
     alternatives = brands.filter((b) => b.id !== selected.id).slice(0, 2);
   }
 
+  const selectionReason = buildSelectionReason(
+    selected, detectedLang, inferredMode,
+    top.moodHits, top.domainHits, top.directHits, top.inspiredHits, isFallback,
+  );
+
   return {
     brief,
     language: detectedLang,
     inferredMode,
-    matchedKeywords: scored[0].hits.slice(0, 8),
+    matchedKeywords: top.hits.slice(0, 8),
+    matchedMoods: top.moodHits.slice(0, 6),
+    selectionReason,
     selected,
     alternatives,
     cssTokens: buildCssTokens(selected, detectedLang, tokenTarget),
@@ -1105,7 +1185,9 @@ export function verifyTarget(targetOrUrl, { outDir = null, mode = 'auto' } = {})
     const res = spawnSync(pyCmd, args, { encoding: 'utf8', timeout: 45000 });
     if (!res.error && res.stdout && res.stdout.trim().startsWith('{')) {
       try {
-        return JSON.parse(res.stdout);
+        const parsed = JSON.parse(res.stdout);
+        if (!parsed.visualChecklist) parsed.visualChecklist = VISUAL_CHECKLIST;
+        return parsed;
       } catch {
         // continue
       }
@@ -1117,6 +1199,7 @@ export function verifyTarget(targetOrUrl, { outDir = null, mode = 'auto' } = {})
     reason: '未检测到含 Playwright 的 Python 运行时；36 项静态审计（audit）已正常可用。',
     issues: [],
     screenshots: [],
+    visualChecklist: VISUAL_CHECKLIST,
   };
 }
 
@@ -1125,12 +1208,18 @@ export function renderMatchMd(res) {
   const alts = res.alternatives.map((x) => `\`${x.id}\`（${x.zhName}）`).join(' / ');
   const cadence = b.layoutCadence.map((c, i) => `  ${i + 1}. ${c}`).join('\n');
   const forb = b.forbidden.map((x) => `  - ${x}`).join('\n');
-  return [
+  const lines = [
     '# BrandCraft 自动品牌匹配结果',
     '',
     `- **需求**：${res.brief}`,
     `- **语言 / 模式**：\`${res.language}\` / \`${res.inferredMode}\``,
+  ];
+  if (res.matchedMoods && res.matchedMoods.length) {
+    lines.push(`- **命中情绪词**：${res.matchedMoods.map((m) => `\`${m}\``).join(', ')}`);
+  }
+  lines.push(
     `- **锁定品牌体系**：**${b.name}（${b.zhName}）** (\`${b.id}\`)`,
+    `- **选择理由**：${res.selectionReason}`,
     `- **灵感来源**：${b.inspiredBy.join(', ')}`,
     `- **备选风格**：${alts}`,
     `- **美学定位**：${b.summary}`,
@@ -1157,7 +1246,8 @@ export function renderMatchMd(res) {
     res.cssTokens.trim(),
     '```',
     '',
-  ].join('\n');
+  );
+  return lines.join('\n');
 }
 
 export function renderAuditMd(res) {
@@ -1253,7 +1343,21 @@ export function renderRedesignMd(res) {
 }
 
 export function renderVerifyMd(res) {
-  if (!res.available) return `# BrandCraft 真机像素验收（已跳过）\n\n- **原因**：${res.reason}\n`;
+  const checklist = res.visualChecklist || VISUAL_CHECKLIST;
+  const checklistLines = [
+    '',
+    '## 智能体截图肉眼自检清单（必查 4 项）',
+    '请智能体直接查看桌面端（`1440×900`）与移动端（`390×844`）渲染截图，逐项确认：',
+    ...checklist.map((item) => `- [ ] ${item}`),
+  ];
+  if (!res.available) {
+    return `${[
+      '# BrandCraft 真机像素验收（已跳过无头渲染）',
+      '',
+      `- **原因**：${res.reason}`,
+      ...checklistLines,
+    ].join('\n')}\n`;
+  }
   const lines = [
     '# BrandCraft 真机无头浏览器像素与几何验收报告',
     '',
@@ -1268,6 +1372,7 @@ export function renderVerifyMd(res) {
       lines.push(`- **\`${iss.code}\`** [\`${iss.viewport || 'all'}\`] — ${iss.message}\n  - 修复建议：${iss.fix}`);
     }
   }
+  lines.push(...checklistLines);
   return `${lines.join('\n')}\n`;
 }
 

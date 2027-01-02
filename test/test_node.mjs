@@ -128,6 +128,10 @@ const matchCases = [
   ['minimalist swiss design studio portfolio and resume', 'swiss-editorial', 'en', 'read'],
   ['flagship wireless headphones product launch page', 'apple-gallery', 'en', 'persuade'],
   ['open source CLI library documentation website', 'vercel-monochrome', 'en', 'read'],
+  ['银龙娘个人主页，紫罗兰与月光，浪漫梦幻', 'a24-cinema', 'zh', 'experience'],
+  ['温柔治愈的手作甜品小店，可爱松弛', 'aesop-editorial', 'zh', 'persuade'],
+  ['清冷高级感的性冷淡风独立首饰品牌', 'atelier-commerce', 'zh', 'persuade'],
+  ['dreamy moonlight violet romantic fantasy character homepage', 'a24-cinema', 'en', 'experience'],
 ];
 for (const [brief, expId, expLang, expMode] of matchCases) {
   const r1 = cliEngine.matchBrand(brief);
@@ -136,7 +140,23 @@ for (const [brief, expId, expLang, expMode] of matchCases) {
   assert.equal(r2.selected.id, expId, `DSH failed on: ${brief} -> ${r2.selected.id}`);
   assert.equal(r1.language, expLang);
   assert.equal(r1.inferredMode, expMode);
+  assert.ok(r1.selectionReason && r1.selectionReason.length >= 12);
+  assert.equal(r1.selectionReason, r2.selectionReason);
 }
+
+const dragonRes = cliEngine.matchBrand('银龙娘个人主页，紫罗兰与月光，浪漫梦幻');
+assert.notEqual(dragonRes.selected.id, 'swiss-editorial');
+assert.ok(dragonRes.matchedMoods.includes('浪漫') && dragonRes.matchedMoods.includes('梦幻'));
+assert.ok(cliEngine.renderMatchMd(dragonRes).includes('- **选择理由**：'));
+assert.equal(cliEngine.VISUAL_CHECKLIST.length, 4);
+assert.equal(dshPlugin.VISUAL_CHECKLIST.length, 4);
+assert.ok(cliEngine.renderVerifyMd({ available: false, reason: 'skip', visualChecklist: cliEngine.VISUAL_CHECKLIST }).includes('切脸'));
+
+for (const rel of ['package.json', 'plugin.json', '.claude-plugin/plugin.json', 'skills/brandcraft/references/brands.json']) {
+  const parsed = JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
+  assert.equal(parsed.version, '1.2.0', `${rel} version mismatch`);
+}
+assert.ok(fs.readFileSync(path.join(ROOT, 'skills/brandcraft/SKILL.md'), 'utf8').includes('version: "1.2.0"'));
 
 // 3. Audit parity across 36 rules, React TSX, Vue SFC, and 12 scaffolds
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'brandcraft-test-'));
@@ -222,4 +242,4 @@ assert.equal(typeof effectCleanup, 'function');
 effectCleanup();
 assert.equal(disposedCount, 2);
 
-console.log('ALL NODE & DSH BRANDCRAFT v1.1.0 TESTS PASSED (4/4 test suites, 36 rules, React/Vue/Tailwind & 3 examples verified).');
+console.log('ALL NODE & DSH BRANDCRAFT v1.2.0 TESTS PASSED (4/4 test suites: mood matching + reasons, 36 rules, React/Vue/Tailwind, checklist & 3 examples verified).');

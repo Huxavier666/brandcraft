@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-BrandCraft Core Engine v1.1.0 (Zero-Dependency Python 3 + Optional Playwright Live Verifier)
+BrandCraft Core Engine v1.2.0 (Zero-Dependency Python 3 + Optional Playwright Live Verifier)
 Commands:
 - list     : List all 12 curated world-class brand design systems
 - match    : Auto-match any brief to the best master brand system + calibrated tokens
@@ -81,6 +81,18 @@ CJK_FONT_HINTS = (
 
 ASCII_TOKEN_RE = re.compile(r"^[a-z0-9 .+/&-]+$", re.IGNORECASE)
 
+GENERIC_CONTAINER_KEYWORDS = {
+    "个人主页", "个人网站", "官网", "企业官网", "品牌官网", "软件官网",
+    "活动官网", "插件官网", "主页", "网站", "homepage", "website", "personal site",
+}
+
+VISUAL_CHECKLIST = [
+    "主图裁切检查：查看桌面端与移动端截图，确认人物/角色主图未发生切脸、切头顶或切掉核心主体（必要时微调 object-position）。",
+    "标题遮挡检查：确认首屏与章节大标题落在干净留白或柔光渐隐区，未遮挡人物五官或核心视觉主体。",
+    "配色与主题一致性：确认实际渲染的明暗基调、强调色与锁定品牌及用户情绪主题一致，无违和跳色。",
+    "导航可读性检查：确认顶栏导航在背景图或深浅底色上对比度充足、单行不挤压、所有链接清晰可读可点。",
+]
+
 
 def load_brands() -> list[dict[str, Any]]:
     data = json.loads(BRANDS_PATH.read_text(encoding="utf-8"))
@@ -129,7 +141,9 @@ def infer_mode(brief: str) -> str:
 
     exp_keys = [
         "电影", "影视", "摄影集", "摄影画廊", "独立游戏", "游戏", "画廊", "展览", "艺术展", "国风", "新中式", "春茶", "茶室", "博物馆", "非遗",
+        "浪漫", "梦幻", "月光", "夜色", "紫罗兰", "星空", "故事感", "世界观", "设定集", "角色主页", "龙娘", "二次元", "虚拟主播", "vtuber",
         "cinema", "film", "indie game", "photography", "gallery", "exhibition", "museum", "heritage", "oriental", "synthesizer",
+        "romantic", "dreamy", "ethereal", "moonlight", "violet", "fantasy", "cinematic",
     ]
     if any(has_keyword(low, raw, k) for k in exp_keys):
         return "experience"
@@ -264,6 +278,48 @@ module.exports = {{
     return f"{root_block}\n\n{reset_block}\n"
 
 
+def build_selection_reason(
+    brand: dict[str, Any],
+    lang: str,
+    inferred_mode: str,
+    mood_hits: list[str],
+    domain_hits: list[str],
+    direct_hits: list[str],
+    inspired_hits: list[str],
+    is_fallback: bool = False,
+) -> str:
+    is_zh = lang == "zh"
+    short_zh = brand["summary"].split("，")[0]
+    short_en = brand.get("summaryEn", brand["summary"]).split(".")[0]
+    specific_domains = [d for d in domain_hits if d.lower() not in GENERIC_CONTAINER_KEYWORDS]
+
+    if is_fallback:
+        if is_zh:
+            return f"需求未限定具体行业或情绪词，按 `{inferred_mode}` 页面模式默认选用稳健耐看的 {brand['zhName']}（{short_zh}）。"
+        return f"No explicit domain or mood cues detected; defaulted to {brand['name']} for `{inferred_mode}` mode ({short_en})."
+
+    if direct_hits or inspired_hits:
+        refs = (direct_hits + inspired_hits)[:3]
+        if is_zh:
+            return f"检测到需求点名了「{'、'.join(refs)}」风格标杆，直接锁定 {brand['zhName']}（{short_zh}）。"
+        return f"Matched explicit style reference ({', '.join(refs)}), locking directly onto {brand['name']} ({short_en})."
+
+    if mood_hits and specific_domains:
+        if is_zh:
+            return f"综合「{'、'.join(mood_hits[:4])}」的情绪色彩意境与「{'、'.join(specific_domains[:3])}」主题特征，选用 {brand['zhName']}（{short_zh}），兼顾氛围张力与高级克制感。"
+        return f"Combined mood cues ({', '.join(mood_hits[:4])}) with subject signals ({', '.join(specific_domains[:3])}) to select {brand['name']} ({short_en})."
+
+    if mood_hits:
+        if is_zh:
+            return f"识别到「{'、'.join(mood_hits[:4])}」的情绪与画面氛围诉求，选用 {brand['zhName']}（{short_zh}），避免冷硬白底平面模板冲淡浪漫或叙事意境。"
+        return f"Matched emotional and atmospheric cues ({', '.join(mood_hits[:4])}), selecting {brand['name']} ({short_en})."
+
+    chosen_domains = (specific_domains or domain_hits)[:4]
+    if is_zh:
+        return f"依据需求中的「{'、'.join(chosen_domains)}」场景特征与 `{inferred_mode}` 模式，匹配契合度最高的 {brand['zhName']}（{short_zh}）。"
+    return f"Matched domain signals ({', '.join(chosen_domains)}) and `{inferred_mode}` mode to {brand['name']} ({short_en})."
+
+
 def match_brand(brief: str, forced_id: str | None = None, lang: str = "auto", token_target: str = "css") -> dict[str, Any]:
     brands = load_brands()
     detected_lang = detect_language(brief, lang)
@@ -272,11 +328,18 @@ def match_brand(brief: str, forced_id: str | None = None, lang: str = "auto", to
     if forced_id:
         for b in brands:
             if b["id"] == forced_id:
+                reason = (
+                    f"按显式指定的品牌编号 `{forced_id}` 锁定 {b['zhName']}（{b['name']}），直接启用其标准色彩令牌与版式规范。"
+                    if detected_lang == "zh"
+                    else f"Locked directly onto {b['name']} (`{forced_id}`) as explicitly requested."
+                )
                 return {
                     "brief": brief,
                     "language": detected_lang,
                     "inferredMode": inferred_mode,
                     "matchedKeywords": [f"direct:{forced_id}"],
+                    "matchedMoods": [],
+                    "selectionReason": reason,
                     "selected": b,
                     "alternatives": [x for x in brands if x["id"] != forced_id][:2],
                     "cssTokens": build_css_tokens(b, detected_lang, target=token_target),
@@ -285,45 +348,69 @@ def match_brand(brief: str, forced_id: str | None = None, lang: str = "auto", to
 
     raw = brief or ""
     low = raw.lower()
-    scored: list[tuple[float, dict[str, Any], list[str]]] = []
+    scored: list[tuple[float, dict[str, Any], dict[str, list[str]]]] = []
 
     for b in brands:
         score = 0.0
         hits: list[str] = []
+        direct_hits: list[str] = []
+        inspired_hits: list[str] = []
+        mood_hits: list[str] = []
+        domain_hits: list[str] = []
 
         if has_keyword(low, raw, b["id"]) or has_keyword(low, raw, b["name"]) or b["zhName"] in raw:
             score += 40.0
+            direct_hits.append(b["id"])
             hits.append(f"direct:{b['id']}")
 
         for ref in b.get("inspiredBy", []):
-            # Split slash aliases like "Dieter Rams / Braun" or "观夏 To Summer"
             parts = [p.strip() for p in re.split(r"[/]", ref) if p.strip()]
             if any(has_keyword(low, raw, p) for p in parts):
                 score += 28.0
+                inspired_hits.append(ref)
                 hits.append(f"inspired:{ref}")
+
+        for mk in b.get("moodKeywords", []):
+            if has_keyword(low, raw, mk):
+                score += 12.5
+                mood_hits.append(mk)
+                hits.append(f"mood:{mk}")
 
         for kw in b.get("keywords", []):
             if has_keyword(low, raw, kw):
-                is_cjk = bool(re.search(r"[\u4e00-\u9fff]", kw))
-                weight = 9.0 if (is_cjk and len(kw) >= 2) or len(kw) >= 5 else 6.5
+                if kw.lower() in GENERIC_CONTAINER_KEYWORDS:
+                    weight = 3.5
+                else:
+                    is_cjk = bool(re.search(r"[\u4e00-\u9fff]", kw))
+                    weight = 9.0 if (is_cjk and len(kw) >= 2) or len(kw) >= 5 else 6.5
                 score += weight
+                domain_hits.append(kw)
                 hits.append(kw)
 
         for bf in b.get("bestFor", []):
             if has_keyword(low, raw, bf):
                 score += 6.0
+                if bf not in domain_hits:
+                    domain_hits.append(bf)
                 if bf not in hits:
                     hits.append(bf)
 
         if b.get("mode") == inferred_mode:
             score += 3.5
 
-        scored.append((score, b, hits))
+        scored.append((score, b, {
+            "hits": hits,
+            "direct": direct_hits,
+            "inspired": inspired_hits,
+            "mood": mood_hits,
+            "domain": domain_hits,
+        }))
 
     scored.sort(key=lambda item: item[0], reverse=True)
-    top_score, top_brand, top_hits = scored[0]
+    top_score, top_brand, top_detail = scored[0]
+    is_fallback = top_score <= 3.5
 
-    if top_score <= 3.5:
+    if is_fallback:
         default_id = {
             "operate": "console-precision",
             "read": "swiss-editorial",
@@ -335,11 +422,24 @@ def match_brand(brief: str, forced_id: str | None = None, lang: str = "auto", to
     else:
         alternatives = [item[1] for item in scored[1:3]]
 
+    reason = build_selection_reason(
+        top_brand,
+        detected_lang,
+        inferred_mode,
+        top_detail["mood"],
+        top_detail["domain"],
+        top_detail["direct"],
+        top_detail["inspired"],
+        is_fallback=is_fallback,
+    )
+
     return {
         "brief": brief,
         "language": detected_lang,
         "inferredMode": inferred_mode,
-        "matchedKeywords": top_hits[:8],
+        "matchedKeywords": top_detail["hits"][:8],
+        "matchedMoods": top_detail["mood"][:6],
+        "selectionReason": reason,
         "selected": top_brand,
         "alternatives": alternatives,
         "cssTokens": build_css_tokens(top_brand, detected_lang, target=token_target),
@@ -1560,6 +1660,7 @@ def verify_target(
             "reason": f"本机 Python 环境未安装 Playwright（{exc}）。静态 36 项审计仍可独立使用。",
             "issues": [],
             "screenshots": [],
+            "visualChecklist": VISUAL_CHECKLIST,
         }
 
     is_url = target_or_url.startswith(("http://", "https://"))
@@ -1611,6 +1712,7 @@ def verify_target(
                     "reason": "未找到可用的无头浏览器（Microsoft Edge / Chrome / Chromium）。",
                     "issues": [],
                     "screenshots": [],
+                    "visualChecklist": VISUAL_CHECKLIST,
                 }
 
             try:
@@ -1697,6 +1799,7 @@ def verify_target(
         "issueCount": len(all_issues),
         "issues": all_issues,
         "screenshots": screenshots,
+        "visualChecklist": VISUAL_CHECKLIST,
     }
 
 
@@ -1709,11 +1812,14 @@ def render_match_md(res: dict[str, Any]) -> str:
     alts = " / ".join(f"`{x['id']}`（{x['zhName']}）" for x in res["alternatives"])
     cadence = "\n".join(f"  {i+1}. {c}" for i, c in enumerate(b["layoutCadence"]))
     forb = "\n".join(f"  - {x}" for x in b["forbidden"])
+    mood_line = f"- **命中情绪词**：{', '.join(f'`{m}`' for m in res['matchedMoods'])}\n" if res.get("matchedMoods") else ""
     return (
         f"# BrandCraft 自动品牌匹配结果\n\n"
         f"- **需求**：{res['brief']}\n"
         f"- **语言 / 模式**：`{res['language']}` / `{res['inferredMode']}`\n"
+        f"{mood_line}"
         f"- **锁定品牌体系**：**{b['name']}（{b['zhName']}）** (`{b['id']}`)\n"
+        f"- **选择理由**：{res['selectionReason']}\n"
         f"- **灵感来源**：{', '.join(b['inspiredBy'])}\n"
         f"- **备选风格**：{alts}\n"
         f"- **美学定位**：{b['summary']}\n\n"
@@ -1822,8 +1928,20 @@ def render_redesign_md(res: dict[str, Any]) -> str:
 
 
 def render_verify_md(res: dict[str, Any]) -> str:
+    checklist = res.get("visualChecklist", VISUAL_CHECKLIST)
+    checklist_lines = [
+        "",
+        "## 智能体截图肉眼自检清单（必查 4 项）",
+        "请智能体直接查看桌面端（`1440×900`）与移动端（`390×844`）渲染截图，逐项确认：",
+        *[f"- [ ] {item}" for item in checklist],
+    ]
     if not res.get("available"):
-        return f"# BrandCraft 真机像素验收（已跳过）\n\n- **原因**：{res.get('reason')}\n"
+        return "\n".join([
+            "# BrandCraft 真机像素验收（已跳过无头渲染）",
+            "",
+            f"- **原因**：{res.get('reason')}",
+            *checklist_lines,
+        ]) + "\n"
     lines = [
         "# BrandCraft 真机无头浏览器像素与几何验收报告",
         "",
@@ -1842,11 +1960,12 @@ def render_verify_md(res: dict[str, Any]) -> str:
         for iss in res["issues"]:
             lines.append(f"- **`{iss['code']}`** [`{iss.get('viewport', 'all')}`] — {iss['message']}")
             lines.append(f"  - 修复建议：{iss['fix']}")
+    lines.extend(checklist_lines)
     return "\n".join(lines) + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="brandcraft", description="BrandCraft v1.1.0 — World-class anti-AI-slop web design engine.")
+    parser = argparse.ArgumentParser(prog="brandcraft", description="BrandCraft v1.2.0 — World-class anti-AI-slop web design engine.")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_list = sub.add_parser("list", help="List all 12 curated brand design systems")

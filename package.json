@@ -1,6 +1,6 @@
 {
   "name": "brandcraft-web",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Zero-slop, brand-grade universal web design plugin for Antigravity, DeepSeek Harness (DSH), Claude Code, Cursor, and Codex: 12 WCAG-verified master brand systems, CJK typography calibration, HTML/React/Vue/Tailwind tokens, 36-rule deterministic anti-AI-slop auditor, and live browser pixel verifier.",
   "license": "MIT",
   "type": "commonjs",

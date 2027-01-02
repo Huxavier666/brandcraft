@@ -165,6 +165,12 @@ def run_tests() -> None:
         ("open source CLI library documentation website", "vercel-monochrome", "en", "read"),
         ("B2B fintech payments API platform", "stripe-kinetic", "en", "persuade"),
         ("teenage engineering style synthesizer and mechanical keyboard", "teenage-hardware", "en", "experience"),
+        # v1.2.0 Mood & emotional routing regression cases
+        ("银龙娘个人主页，紫罗兰与月光，浪漫梦幻", "a24-cinema", "zh", "experience"),
+        ("温柔治愈的手作甜品小店，可爱松弛", "aesop-editorial", "zh", "persuade"),
+        ("清冷高级感的性冷淡风独立首饰品牌", "atelier-commerce", "zh", "persuade"),
+        ("dreamy moonlight violet romantic fantasy character homepage", "a24-cinema", "en", "experience"),
+        ("aloof chic cool-toned luxury fashion boutique", "atelier-commerce", "en", "persuade"),
     ]
     for brief, expected_id, expected_lang, expected_mode in cases:
         res = bc.match_brand(brief)
@@ -172,6 +178,19 @@ def run_tests() -> None:
         assert res["language"] == expected_lang
         assert res["inferredMode"] == expected_mode, f"Brief '{brief}' mode={res['inferredMode']}, expected={expected_mode}"
         assert "--accent-ink:" in res["cssTokens"]
+        assert res.get("selectionReason") and len(res["selectionReason"]) >= 12, f"Missing selectionReason for '{brief}'"
+
+    dragon_match = bc.match_brand("银龙娘个人主页，紫罗兰与月光，浪漫梦幻")
+    assert dragon_match["selected"]["id"] != "swiss-editorial"
+    assert "浪漫" in dragon_match["matchedMoods"] and "梦幻" in dragon_match["matchedMoods"]
+    assert "- **选择理由**：" in bc.render_match_md(dragon_match)
+
+    # Verify v1.2.0 version sync across manifests
+    for rel_manifest in ["package.json", "plugin.json", ".claude-plugin/plugin.json", "skills/brandcraft/references/brands.json"]:
+        m_data = json.loads((ROOT / rel_manifest).read_text(encoding="utf-8"))
+        assert m_data["version"] == "1.2.0", f"{rel_manifest} version is {m_data.get('version')}, expected 1.2.0"
+    skill_md = (ROOT / "skills" / "brandcraft" / "SKILL.md").read_text(encoding="utf-8")
+    assert 'version: "1.2.0"' in skill_md
 
     # 3. Tailwind v4 & v3 token emission
     tw4 = bc.build_css_tokens(brands[1], "zh", target="tailwind-v4")
@@ -305,8 +324,11 @@ def run_tests() -> None:
         examples_audit = bc.audit_target(str(ROOT / "examples"))
         assert examples_audit["score"] == 100 and examples_audit["verdict"] == "PASS", f"Examples audit failed: {examples_audit}"
 
-        # 10. Live headless browser `verify` test (runs automatically when Playwright + Edge/Chrome exist)
+        # 10. Live headless browser `verify` test + 4-item visual self-check checklist
         v_res = bc.verify_target(str(ROOT / "examples" / "meridian-console"), mode="operate")
+        assert len(v_res.get("visualChecklist", [])) == 4
+        v_md = bc.render_verify_md(v_res)
+        assert "智能体截图肉眼自检清单" in v_md and "切脸" in v_md and "遮挡" in v_md
         if v_res.get("available"):
             assert v_res["verdict"] == "PASS", f"Live verify failed on meridian-console: {v_res}"
             # Also verify it catches real horizontal overflow in browser!
@@ -325,7 +347,7 @@ def run_tests() -> None:
         p_fail = subprocess.run([sys.executable, str(ENGINE), "audit", str(slop_file), "--strict"], capture_output=True, text=True, encoding="utf-8")
         assert p_fail.returncode == 2
 
-    print("ALL PYTHON BRANDCRAFT v1.1.0 TESTS PASSED (11/11 test suites: 132 WCAG pairs, 36 rules, React/Vue/Tailwind, 3 examples & live browser verify).")
+    print("ALL PYTHON BRANDCRAFT v1.2.0 TESTS PASSED (11/11 test suites: 132 WCAG pairs, mood matching + reasons, 36 rules, React/Vue/Tailwind, 3 examples & live browser verify checklist).")
 
 
 if __name__ == "__main__":

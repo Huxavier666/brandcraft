@@ -1,7 +1,7 @@
 {
   "name": "brandcraft",
   "displayName": "BrandCraft Web Studio",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Zero-slop, brand-grade web design plugin for Antigravity, DeepSeek Harness, Claude Code, Cursor, and Codex. Auto-matches 12 WCAG-verified brand systems with Windows+macOS CJK calibration, HTML/React/Vue/Tailwind support, a 36-rule anti-AI-slop linter, and live browser pixel verification.",
   "author": {
     "name": "Huxavier666",

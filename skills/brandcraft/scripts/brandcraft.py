@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-BrandCraft Core Engine v1.2.0 (Zero-Dependency Python 3 + Optional Playwright Live Verifier)
+BrandCraft Core Engine v1.3.0 (Zero-Dependency Python 3 + Optional Playwright Live Verifier)
 Commands:
 - list     : List all 12 curated world-class brand design systems
-- match    : Auto-match any brief to the best master brand system + calibrated tokens
+- match    : Auto-match any brief to the best master brand system + signature motions + calibrated tokens
 - tokens   : Emit ready-to-use CSS / Tailwind v4 / Tailwind v3 design tokens
-- scaffold : Generate a 100/100 Grade-S starter in HTML, React (TSX), or Vue 3 (SFC)
+- scaffold : Generate a 100/100 Grade-S starter with 2 runnable brand signature motions (HTML/React/Vue)
 - redesign : Diagnose an existing page/project (stack + content inventory + audit + target brand)
-- audit    : Deterministic 36-rule Anti-AI-Slop code auditor (14 Floor + 15 Reflex + 7 Finish)
-- verify   : Live headless browser (Edge/Chrome) DOM geometry, contrast & dual-viewport screenshot verifier
+- audit    : Deterministic 41-rule Anti-AI-Slop code auditor (17 Floor + 17 Reflex + 7 Finish)
+- verify   : Live headless browser (Edge/Chrome) DOM geometry, contrast, reduced-motion & screenshot verifier
 """
 
 from __future__ import annotations
@@ -91,7 +91,48 @@ VISUAL_CHECKLIST = [
     "标题遮挡检查：确认首屏与章节大标题落在干净留白或柔光渐隐区，未遮挡人物五官或核心视觉主体。",
     "配色与主题一致性：确认实际渲染的明暗基调、强调色与锁定品牌及用户情绪主题一致，无违和跳色。",
     "导航可读性检查：确认顶栏导航在背景图或深浅底色上对比度充足、单行不挤压、所有链接清晰可读可点。",
+    "动效克制与减少动效可读性：确认页面动效克制高级、不抢戏、不遮挡正文阅读，且在 prefers-reduced-motion: reduce 减少动效模式下页面内容完整可读。",
 ]
+
+EXTERNAL_MOTION_LIB_RE = re.compile(
+    r"(?:<(?:script|link)\b[^>]*(?:src|href)\s*=\s*[\"'][^\"']*(?:gsap|scrolltrigger|framer-motion|anime(?:\.min)?\.js|animejs|scrollreveal|lottie(?:-web|-player)?|animate\.css|locomotive-scroll|lenis|wow(?:\.min)?\.js|/aos(?:@[\d.]+)?/|(?:/|^)aos(?:\.min)?\.(?:js|css)\b)[^\"']*[\"']|"
+    r"(?:import\s+[^;\n]*\bfrom\s+|require\s*\(\s*|@import\s+(?:url\s*\(\s*)?)[\"'](?:gsap(?:/[^\"']*)?|framer-motion(?:/[^\"']*)?|motion/react|animejs(?:/[^\"']*)?|aos(?:/[^\"']*)?|scrollreveal|lottie-web|animate\.css|(?:@studio-freight/)?lenis|locomotive-scroll)[\"'])",
+    re.IGNORECASE,
+)
+
+LAYOUT_PROP_RE = re.compile(
+    r"(?<![a-z-])(?:width|height|min-width|max-width|min-height|max-height|top|left|right|bottom|"
+    r"margin(?:-(?:top|right|bottom|left))?|padding(?:-(?:top|right|bottom|left))?)(?=[\s,;:)]|$)",
+    re.IGNORECASE,
+)
+
+KEYFRAME_LAYOUT_PROP_RE = re.compile(
+    r"(?<![a-z-])(?:width|height|min-width|max-width|min-height|max-height|top|left|right|bottom|"
+    r"margin(?:-(?:top|right|bottom|left))?|padding(?:-(?:top|right|bottom|left))?)\s*:",
+    re.IGNORECASE,
+)
+
+HIDDEN_COPY_SEL_RE = re.compile(
+    r"(?:^|[\s,>+~])(?:h[1-6]|p|main|article|section|\.[a-z0-9_-]*(?:hero|title|heading|lead|copy|text|reveal|fade|animat|slide|rise|scroll|card|block|item|aos)[a-z0-9_-]*)(?=[\s,.:#\[>+~]|$)",
+    re.IGNORECASE,
+)
+
+TIME_TOKEN_RE = re.compile(r"(?<![\w.-])((?:\d+(?:\.\d+)?|\.\d+))(ms|s)\b", re.IGNORECASE)
+TAILWIND_EXCESSIVE_DUR_RE = re.compile(
+    r"\bduration-(?:(?:1000|1200|1500|2000|3000)\b|\[(?:(?:90[1-9]|9[1-9]\d|[1-9]\d{3,})ms|(?:0?\.9(?:[1-9]\d*|0+[1-9]\d*)|[1-9]\d*(?:\.\d+)?)s)\](?![\w-]))"
+)
+TAILWIND_LAYOUT_TRANSITION_RE = re.compile(
+    r"\btransition-\[[^\]\"']*(?<![a-z-])(?:width|height|min-width|max-width|min-height|max-height|top|left|right|bottom|margin(?:-(?:top|right|bottom|left))?|padding(?:-(?:top|right|bottom|left))?)(?![a-z-])[^\]\"']*\]",
+    re.IGNORECASE,
+)
+WAAPI_LAYOUT_RE = re.compile(
+    r"\.\s*animate\s*\(\s*\[[^\]]*?(?<![a-zA-Z0-9_-])(?:width|height|minWidth|maxWidth|minHeight|maxHeight|top|left|right|bottom|margin(?:Top|Right|Bottom|Left)?|padding(?:Top|Right|Bottom|Left)?)\s*:",
+    re.DOTALL,
+)
+WAAPI_INFINITE_RE = re.compile(
+    r"\.\s*animate\s*\([^;]*\biterations\s*:\s*Infinity\b",
+    re.DOTALL,
+)
 
 
 def load_brands() -> list[dict[str, Any]]:
@@ -140,7 +181,7 @@ def infer_mode(brief: str) -> str:
         return "read"
 
     exp_keys = [
-        "电影", "影视", "摄影集", "摄影画廊", "独立游戏", "游戏", "画廊", "展览", "艺术展", "国风", "新中式", "春茶", "茶室", "博物馆", "非遗",
+        "电影", "影视", "摄影集", "摄影画廊", "独立游戏", "游戏", "画廊", "展览", "艺术展", "国风", "新中式", "东方美学", "茶品牌", "春茶", "茶室", "博物馆", "非遗",
         "浪漫", "梦幻", "月光", "夜色", "紫罗兰", "星空", "故事感", "世界观", "设定集", "角色主页", "龙娘", "二次元", "虚拟主播", "vtuber",
         "cinema", "film", "indie game", "photography", "gallery", "exhibition", "museum", "heritage", "oriental", "synthesizer",
         "romantic", "dreamy", "ethereal", "moonlight", "violet", "fantasy", "cinematic",
@@ -502,6 +543,64 @@ def extract_visible_text(text: str, ext: str) -> list[tuple[int, str]]:
     return chunks
 
 
+def _blank_preserving_newlines(s: str) -> str:
+    return "\n" * s.count("\n")
+
+
+def _extract_at_blocks(css: str, header_re: re.Pattern[str]) -> tuple[list[tuple[int, str]], str]:
+    """Extract balanced-brace @-rule blocks while returning css with those blocks newline-preserved blanked."""
+    blocks: list[tuple[int, str]] = []
+    out_parts: list[str] = []
+    pos = 0
+    n = len(css)
+    for m in header_re.finditer(css):
+        if m.start() < pos:
+            continue
+        brace_open = css.find("{", m.end() - 1)
+        if brace_open == -1:
+            continue
+        depth = 0
+        idx = brace_open
+        while idx < n:
+            ch = css[idx]
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    idx += 1
+                    break
+            idx += 1
+        out_parts.append(css[pos:m.start()])
+        block_text = css[m.start():idx]
+        blocks.append((line_of(css, m.start()), block_text))
+        out_parts.append(_blank_preserving_newlines(block_text))
+        pos = idx
+    out_parts.append(css[pos:])
+    return blocks, "".join(out_parts)
+
+
+def _duration_to_ms(val: str, unit: str) -> float:
+    num = float(val)
+    return num if unit.lower() == "ms" else num * 1000.0
+
+
+def _split_top_level_commas(text: str) -> list[str]:
+    parts: list[str] = []
+    depth = 0
+    start = 0
+    for i, ch in enumerate(text):
+        if ch == "(":
+            depth += 1
+        elif ch == ")" and depth > 0:
+            depth -= 1
+        elif ch == "," and depth == 0:
+            parts.append(text[start:i])
+            start = i + 1
+    parts.append(text[start:])
+    return parts
+
+
 def extract_css_segments(text: str, ext: str) -> list[tuple[int, str]]:
     if ext in (".css", ".scss"):
         return [(1, text)]
@@ -725,6 +824,26 @@ def audit_target(target_path: str) -> dict[str, Any]:
                 "改用项目内相对路径真实图片、生图工具产出的配图，或精致手写 SVG/Canvas。",
                 m.group(0))
 
+        # 5b) F17: External third-party motion libraries (GSAP / AOS / Framer Motion / Anime.js / Lottie / Animate.css)
+        for m in EXTERNAL_MOTION_LIB_RE.finditer(cleaned):
+            add("FLOOR", "F17_EXTERNAL_MOTION_LIBRARY", rel, line_of(cleaned, m.start()),
+                "检测到外部第三方动效库引用（如 GSAP / Framer Motion / AOS / Anime.js / Lottie / Animate.css）。",
+                "移除外部动效库，改用零依赖纯 CSS `@keyframes`/`transition` 与原生 JS（`IntersectionObserver` / `rAF`）实现品牌招牌动效。",
+                m.group(0)[:100])
+
+        if re.search(r"\.\s*animate\s*\(", cleaned):
+            has_animations = True
+            for m in WAAPI_LAYOUT_RE.finditer(cleaned):
+                add("FLOOR", "F16_LAYOUT_THRASHING_ANIMATION", rel, line_of(cleaned, m.start()),
+                    "检测到原生 JS `element.animate()` 中动画了触发布局重排的属性（width/height/top/left/margin/padding）。",
+                    "动画只操作 GPU 合成属性 `transform` 和 `opacity`。",
+                    m.group(0)[:100])
+            for m in WAAPI_INFINITE_RE.finditer(cleaned):
+                add("REFLEX", "R17_INFINITE_ATTENTION_ANIMATION", rel, line_of(cleaned, m.start()),
+                    "检测到原生 JS `element.animate()` 使用 `iterations: Infinity` 无限循环动画，持续抢夺视觉注意力。",
+                    "改为有限次或单次克制触发的品牌动效。",
+                    m.group(0)[:100], waived=("R17" in waivers))
+
         # 6) Check CSS segments
         for base_line, css in extract_css_segments(cleaned, ext):
             has_any_css = True
@@ -736,12 +855,80 @@ def audit_target(target_path: str) -> dict[str, Any]:
                 has_reduced_motion = True
             if re.search(r":focus-visible", css, re.IGNORECASE):
                 has_focus_visible = True
-            if re.search(r"(?:@keyframes|animation\s*:|transition\s*:)", css, re.IGNORECASE):
+            if re.search(r"(?:@keyframes|animation(?:-name)?\s*:|transition(?:-property)?\s*:)", css, re.IGNORECASE):
                 has_animations = True
             if re.search(r"@media\s*\([^)]*(?:max-width|min-width)", css, re.IGNORECASE):
                 has_media_query = True
             if re.search(r"tabular-nums", css, re.IGNORECASE):
                 has_tabular_nums = True
+
+            kf_blocks, css_no_kf = _extract_at_blocks(css, re.compile(r"@(?:-webkit-)?keyframes\b[^{]*\{", re.IGNORECASE))
+            _, css_no_rm = _extract_at_blocks(css, re.compile(r"@media\b[^{]*prefers-reduced-motion[^{]*\{", re.IGNORECASE))
+            _, css_plain_rules = _extract_at_blocks(css_no_kf, re.compile(r"@media\b[^{]*prefers-reduced-motion[^{]*\{", re.IGNORECASE))
+
+            # F16: Layout-thrashing animations (width/height/top/left/margin/padding in transition or @keyframes)
+            for m_trp in re.finditer(r"transition(?:-property)?\s*:\s*([^;}{]+)", css_no_rm, re.IGNORECASE):
+                val = m_trp.group(1)
+                if LAYOUT_PROP_RE.search(val):
+                    add("FLOOR", "F16_LAYOUT_THRASHING_ANIMATION", rel, base_line + line_of(css_no_rm, m_trp.start()) - 1,
+                        f"在 `transition` 中对布局属性（width/height/top/left/margin/padding）做动画，易触发整页重排掉帧：`{val.strip()[:60]}`。",
+                        "动画只操作 GPU 合成属性 `transform` 和 `opacity`（如用 `transform: translateX() scaleX()` 替代 `left`/`width`）。",
+                        m_trp.group(0)[:100])
+            for kf_line, kf_txt in kf_blocks:
+                m_kl = KEYFRAME_LAYOUT_PROP_RE.search(kf_txt)
+                if m_kl:
+                    add("FLOOR", "F16_LAYOUT_THRASHING_ANIMATION", rel, base_line + kf_line + line_of(kf_txt, m_kl.start()) - 2,
+                        f"`@keyframes` 中动画了触发布局重排的属性 `{m_kl.group(0).strip()}`。",
+                        "改为仅用 `transform`（`translate3d`/`scaleX`/`scaleY`）和 `opacity` 实现关键帧动画。",
+                        m_kl.group(0))
+
+            # F15: Headings/body/reveal sections hidden at initial CSS opacity: 0 waiting for JS rescue
+            for m_rule in re.finditer(r"([^{}@;]+)\{([^{}]+)\}", css_plain_rules):
+                sel_raw = m_rule.group(1).strip()
+                decl_raw = m_rule.group(2)
+                if not re.search(r"\bopacity\s*:\s*0(?:\.0+)?\s*(?:;|!important|$)", decl_raw, re.IGNORECASE):
+                    continue
+                for sel_part in sel_raw.split(","):
+                    sp = sel_part.strip()
+                    spl = sp.lower()
+                    if not sp or any(skip in spl for skip in ("::before", "::after", ":before", ":after", "[hidden]", ".sr-only", ".visually-hidden", ".is-hidden", ".hidden", ".tooltip", ".modal", ".toast", ".dropdown", ".popover", ":hover", ":focus")):
+                        continue
+                    if HIDDEN_COPY_SEL_RE.search(sp):
+                        add("FLOOR", "F15_INITIAL_HIDDEN_COPY", rel, base_line + line_of(css_plain_rules, m_rule.start()) - 1,
+                            f"选择器 `{sp}` 将标题/正文或入场容器初始写死为 `opacity: 0`，等待 JS 救活会在慢网或禁用动效时造成内容空白。",
+                            "保持标题与正文初始态可见（Visible At Rest），入场动效改用轻量 `transform` 位移或高基线透明度过渡。",
+                            f"{sp} {{ opacity: 0 }}")
+                        break
+
+            # R16: Single-element entrance animation duration > 900ms
+            for m_anim in re.finditer(r"animation\s*:\s*([^;}{]+)", css_no_rm, re.IGNORECASE):
+                val = m_anim.group(1)
+                for seg in _split_top_level_commas(val):
+                    if re.search(r"\binfinite\b", seg, re.IGNORECASE):
+                        continue
+                    tm = TIME_TOKEN_RE.search(seg)
+                    if tm and _duration_to_ms(tm.group(1), tm.group(2)) > 900.0:
+                        add("REFLEX", "R16_EXCESSIVE_ENTRANCE_DURATION", rel, base_line + line_of(css_no_rm, m_anim.start()) - 1,
+                            f"单元素入场动画时长达到 `{tm.group(0)}`（超过 `900ms` 上限），拖沓不干脆。",
+                            "将单元素入场时长压缩至 `900ms` 以内（建议 `220ms ~ 860ms`）。",
+                            m_anim.group(0)[:100], waived=("R16" in waivers))
+                        break
+            for m_adur in re.finditer(r"animation-duration\s*:\s*([^;}{]+)", css_no_rm, re.IGNORECASE):
+                val = m_adur.group(1)
+                for tm in TIME_TOKEN_RE.finditer(val):
+                    if _duration_to_ms(tm.group(1), tm.group(2)) > 900.0:
+                        add("REFLEX", "R16_EXCESSIVE_ENTRANCE_DURATION", rel, base_line + line_of(css_no_rm, m_adur.start()) - 1,
+                            f"`animation-duration` 时长 `{tm.group(0)}` 超过 `900ms` 上限。",
+                            "单元素入场时长请严格控制在 `<= 900ms`。",
+                            m_adur.group(0)[:100], waived=("R16" in waivers))
+                        break
+
+            # R17: Infinite attention-grabbing animations (breathing glow / strobe / infinite loop)
+            for m_inf in re.finditer(r"(?:animation\s*:[^;}{]*\binfinite\b|animation-iteration-count\s*:[^;}{]*\binfinite\b)", css_no_rm, re.IGNORECASE):
+                add("REFLEX", "R17_INFINITE_ATTENTION_ANIMATION", rel, base_line + line_of(css_no_rm, m_inf.start()) - 1,
+                    "检测到无限循环动画（`infinite` 呼吸光晕/闪烁/漂浮），持续抢夺用户阅读注意力。",
+                    "改为首屏入场、滚动入视口、悬停或真实数据更新时的单次触发动效，完成后页面归于沉静。",
+                    m_inf.group(0)[:100], waived=("R17" in waivers))
 
             for fm in re.finditer(r"(?:font-family|--font[a-z0-9-]*)\s*:\s*([^;}{]+)", css, re.IGNORECASE):
                 val = fm.group(1).strip()
@@ -838,6 +1025,45 @@ def audit_target(target_path: str) -> dict[str, Any]:
                     "删除无休止的上下弹跳动画，保持界面安静沉稳。",
                     m.group(0), waived=("R13" in waivers))
 
+            if re.search(r"\b(?:transition-(?:transform|opacity|colors|shadow|\[[^\]]+\])|animate-(?:spin|ping|pulse|bounce|\[[^\]]+\]))\b", cleaned):
+                has_animations = True
+
+            for m in re.finditer(r"\b(?:animate-pulse|animate-ping)\b", cleaned):
+                add("REFLEX", "R17_INFINITE_ATTENTION_ANIMATION", rel, line_of(cleaned, m.start()),
+                    f"检测到 Tailwind `{m.group(0)}` 无限循环闪烁/脉冲动画，持续抢夺视觉注意力。",
+                    "移除常驻闪烁类动画，改为单次克制触发的品牌动效。",
+                    m.group(0), waived=("R17" in waivers))
+
+            for m in TAILWIND_LAYOUT_TRANSITION_RE.finditer(cleaned):
+                add("FLOOR", "F16_LAYOUT_THRASHING_ANIMATION", rel, line_of(cleaned, m.start()),
+                    f"检测到 Tailwind 布局属性过渡类 `{m.group(0)}`（width/height/top/left/margin/padding），易触发布局重排。",
+                    "改用 `transition-transform` 或 `transition-opacity`。",
+                    m.group(0))
+
+            for m in TAILWIND_EXCESSIVE_DUR_RE.finditer(cleaned):
+                add("REFLEX", "R16_EXCESSIVE_ENTRANCE_DURATION", rel, line_of(cleaned, m.start()),
+                    f"检测到过长的 Tailwind 动画时长类 `{m.group(0)}`（超过 `900ms` 上限）。",
+                    "将单元素动效时长控制在 `900ms` 以内（如 `duration-300` / `duration-500`）。",
+                    m.group(0), waived=("R16" in waivers))
+
+            for m in re.finditer(r"<(?:h[1-6]|p|main|section|article)\b[^>]*" + attr_cls + r"=\s*[\"'][^\"']*(?<![a-z0-9:-])opacity-0\b", cleaned, re.IGNORECASE):
+                add("FLOOR", "F15_INITIAL_HIDDEN_COPY", rel, line_of(cleaned, m.start()),
+                    "标题/正文或内容区块初始挂了 Tailwind `opacity-0`，依赖 JS 救活会在慢网或降级模式下造成空白。",
+                    "移除初始 `opacity-0`，保证文字初始态即清晰可见。",
+                    m.group(0)[:100])
+
+            for m in re.finditer(r"<div\b[^>]*" + attr_cls + r"=\s*[\"'][^\"']*(?<![a-z0-9:-])opacity-0\b[^>]*>\s*<(?:h[1-6]|p|main|section|article)\b", cleaned, re.IGNORECASE):
+                add("FLOOR", "F15_INITIAL_HIDDEN_COPY", rel, line_of(cleaned, m.start()),
+                    "包裹标题/正文的外层容器初始挂了 Tailwind `opacity-0`，依赖 JS 救活会在慢网或降级模式下造成空白。",
+                    "移除外层初始 `opacity-0`，保证内容初始态清晰可见。",
+                    m.group(0)[:100])
+
+            for m in re.finditer(r"<(?:h[1-6]|p|main|section|article)\b[^>]*\bstyle\s*=\s*(?:[\"'][^\"']*\bopacity\s*:\s*0(?:\.0+)?(?:\s*[;\"']|\s*$)|\{\{\s*[^}]*\bopacity\s*:\s*[\"']?0(?:\.0+)?[\"']?(?:\s*[,}]|\s*$))", cleaned, re.IGNORECASE):
+                add("FLOOR", "F15_INITIAL_HIDDEN_COPY", rel, line_of(cleaned, m.start()),
+                    "标题/正文或内容区块通过内联 `style` 写死 `opacity: 0` 隐藏初始态，违反初始可见铁律。",
+                    "移除初始 `opacity: 0`，保持标题与正文默认清晰可见。",
+                    m.group(0)[:100])
+
             if re.search(r"[\u4e00-\u9fff]", raw):
                 for m_tw_tr in re.finditer(r"\btracking-tighter\b", cleaned):
                     add("FLOOR", "F12_CJK_CRUSHED_TRACKING", rel, line_of(cleaned, m_tw_tr.start()),
@@ -870,7 +1096,7 @@ def audit_target(target_path: str) -> dict[str, Any]:
                         "拆掉内层卡片边框与阴影，改用留白、1px 细分割线或微弱底色区分层次。",
                         m_nest.group(0)[:90])
 
-            # F14: Broken local <img src>, <video poster>, <source src> & primary content stuck at inline opacity: 0
+            # F14: Broken local <img src>, <video poster>, <source src> (inline opacity: 0 is unified under F15)
             for m_src in re.finditer(r"<(?:img|source|video)\b[^>]*?\b(?:src|poster)\s*=\s*[\"']([^\"']+)[\"']", cleaned, re.IGNORECASE):
                 asset_val = m_src.group(1)
                 if not local_asset_exists(asset_val, fpath, target):
@@ -878,11 +1104,6 @@ def audit_target(target_path: str) -> dict[str, Any]:
                         f"页面引用的本地图片/媒体文件不存在：`{asset_val}`（浏览器中会显示裂图）。",
                         "生成或放入对应相对路径图片资产，或改用内联建筑感 SVG。",
                         m_src.group(0)[:100])
-            for m_hid in re.finditer(r"<(?:main|h1)\b[^>]*\bstyle\s*=\s*[\"'][^\"']*\bopacity\s*:\s*0(?:\s*[;\"']|\s*$)", cleaned, re.IGNORECASE):
-                add("FLOOR", "F14_BROKEN_LOCAL_ASSET_OR_HIDDEN_CONTENT", rel, line_of(cleaned, m_hid.start()),
-                    "主内容 `<main>` 或主标题 `<h1>` 被内联写死 `opacity: 0`，静态与脚本异常时会导致首屏空白。",
-                    "保证首屏核心标题在静止初始态默认可见（Visible At Rest）。",
-                    m_hid.group(0)[:100])
 
             # R01: Eyebrow / kicker above headings
             for m_eye in re.finditer(attr_cls + r"=\s*[\"'][^\"']*\b(?:eyebrow|kicker|section-tag|hero-tag|hero-badge|sub-badge|overtitle)\b[^\"']*[\"']", cleaned, re.IGNORECASE):
@@ -1098,13 +1319,79 @@ def audit_target(target_path: str) -> dict[str, Any]:
     return {
         "target": str(target),
         "filesScanned": len(files),
-        "rulesChecked": 36,
+        "rulesChecked": 41,
         "score": score,
         "grade": grade,
         "verdict": verdict,
         "counts": counts,
         "findings": findings,
     }
+
+
+def _pick_scaffold_moves(brand: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    moves = brand.get("motion", {}).get("signatureMoves", [])
+    hero_move = next((m for m in moves if m.get("slot") == "hero"), None) or (
+        moves[0] if moves else {"id": "hero-settle", "name": "首屏定格", "trigger": "首屏入场", "easing": brand["motion"]["easing"], "duration": "480ms", "elements": "首屏主体"}
+    )
+    scroll_move = next((m for m in moves if m.get("slot") == "scroll"), None) or (
+        moves[1] if len(moves) > 1 else {"id": "scroll-rise", "name": "章节轻浮", "trigger": "滚动入视口", "easing": brand["motion"]["easing"], "duration": "420ms", "elements": "正文区块"}
+    )
+    return hero_move, scroll_move
+
+
+def _build_scaffold_motion_css(brand: dict[str, Any], hero_move: dict[str, Any], scroll_move: dict[str, Any]) -> str:
+    h_dur, h_ease = hero_move["duration"], hero_move["easing"]
+    s_dur, s_ease = scroll_move["duration"], scroll_move["easing"]
+    h_preset = hero_move.get("preset", "focal-push")
+    s_preset = scroll_move.get("preset", "crisp-rise")
+
+    hero_templates = {
+        "ink-veil": f"""/* Signature Motion #1 ({hero_move['name']}) | {hero_move['trigger']} | {h_dur} */
+.bc-hero-motion {{ position: relative; overflow: hidden; }}
+.bc-hero-motion::before {{ content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(68% 72% at 24% 38%, var(--bg-alt), transparent 72%); transform-origin: center; animation: bcInkVeil {h_dur} {h_ease} both; }}
+.bc-hero-motion .hero-inner, .workspace-head.bc-hero-motion > * {{ position: relative; z-index: 1; animation: bcHeroSettle {h_dur} {h_ease} both; }}
+@keyframes bcInkVeil {{ from {{ opacity: 0.36; transform: scale(1.045); }} to {{ opacity: 0; transform: scale(1); }} }}
+@keyframes bcHeroSettle {{ from {{ opacity: 0.92; transform: translate3d(0, 14px, 0); }} to {{ opacity: 1; transform: translate3d(0, 0, 0); }} }}""",
+        "hairline-shimmer": f"""/* Signature Motion #1 ({hero_move['name']}) | {hero_move['trigger']} | {h_dur} */
+.bc-hero-motion {{ position: relative; overflow: hidden; }}
+.bc-hero-motion::after {{ content: ""; position: absolute; inset: 0 0 auto 0; height: 1px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--accent-on-dark), transparent); animation: bcShimmerSweep {h_dur} {h_ease} both; }}
+.bc-hero-motion .hero-inner, .workspace-head.bc-hero-motion > * {{ position: relative; z-index: 1; animation: bcHeroSettle {h_dur} {h_ease} both; }}
+@keyframes bcShimmerSweep {{ from {{ opacity: 0.9; transform: translate3d(-100%, 0, 0); }} to {{ opacity: 0; transform: translate3d(110%, 0, 0); }} }}
+@keyframes bcHeroSettle {{ from {{ opacity: 0.92; transform: translate3d(0, 12px, 0); }} to {{ opacity: 1; transform: translate3d(0, 0, 0); }} }}""",
+        "grid-draw": f"""/* Signature Motion #1 ({hero_move['name']}) | {hero_move['trigger']} | {h_dur} */
+.bc-hero-motion {{ position: relative; }}
+.bc-hero-motion::after {{ content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--ink); transform-origin: left center; animation: bcGridDraw {h_dur} {h_ease} both; }}
+@keyframes bcGridDraw {{ from {{ transform: scaleX(0); opacity: 0.6; }} to {{ transform: scaleX(1); opacity: 1; }} }}""",
+        "ocean-drift": f"""/* Signature Motion #1 ({hero_move['name']}) | {hero_move['trigger']} | {h_dur} */
+.bc-hero-motion {{ position: relative; overflow: hidden; }}
+.bc-hero-motion::before {{ content: ""; position: absolute; inset: -16% -8% auto -8%; height: 220px; pointer-events: none; background: linear-gradient(108deg, rgba(0, 105, 217, 0.08), rgba(0, 212, 182, 0.07), transparent 68%); animation: bcOceanDrift {h_dur} {h_ease} both; }}
+.bc-hero-motion .hero-inner, .workspace-head.bc-hero-motion > * {{ position: relative; z-index: 1; animation: bcHeroSettle {h_dur} {h_ease} both; }}
+@keyframes bcOceanDrift {{ from {{ opacity: 0.55; transform: translate3d(-4%, 0, 0) scale(1.02); }} to {{ opacity: 1; transform: translate3d(0, 0, 0) scale(1); }} }}
+@keyframes bcHeroSettle {{ from {{ opacity: 0.92; transform: translate3d(0, 12px, 0); }} to {{ opacity: 1; transform: translate3d(0, 0, 0); }} }}""",
+        "detent-lock": f"""/* Signature Motion #1 ({hero_move['name']}) | {hero_move['trigger']} | {h_dur} */
+.bc-hero-motion .hero-inner, .workspace-head.bc-hero-motion {{ animation: bcDetentLock {h_dur} {h_ease} both; }}
+@keyframes bcDetentLock {{ from {{ opacity: 0.94; transform: translate3d(-10px, 0, 0); }} to {{ opacity: 1; transform: translate3d(0, 0, 0); }} }}""",
+        "workspace-mount": f"""/* Signature Motion #1 ({hero_move['name']}) | {hero_move['trigger']} | {h_dur} */
+.bc-hero-motion {{ animation: bcWorkspaceMount {h_dur} {h_ease} both; }}
+@keyframes bcWorkspaceMount {{ from {{ opacity: 0.92; transform: translate3d(0, 6px, 0); }} to {{ opacity: 1; transform: translate3d(0, 0, 0); }} }}""",
+        "focal-push": f"""/* Signature Motion #1 ({hero_move['name']}) | {hero_move['trigger']} | {h_dur} */
+.bc-hero-motion .hero-inner, .workspace-head.bc-hero-motion {{ animation: bcFocalPush {h_dur} {h_ease} both; }}
+@keyframes bcFocalPush {{ from {{ opacity: 0.92; transform: scale(1.025) translate3d(0, 10px, 0); }} to {{ opacity: 1; transform: scale(1) translate3d(0, 0, 0); }} }}""",
+    }
+    scroll_keyframes = {
+        "hard-cut": "@keyframes bcScrollReveal { from { opacity: 0.92; transform: translate3d(-12px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }",
+        "data-flash": "@keyframes bcScrollReveal { from { opacity: 0.72; transform: translate3d(0, 4px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }",
+        "scale-reveal": "@keyframes bcScrollReveal { from { opacity: 0.92; transform: scale(0.975) translate3d(0, 12px, 0); } to { opacity: 1; transform: scale(1) translate3d(0, 0, 0); } }",
+        "slow-float": "@keyframes bcScrollReveal { from { opacity: 0.88; transform: translate3d(0, 18px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }",
+        "crisp-rise": "@keyframes bcScrollReveal { from { opacity: 0.9; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }",
+    }
+    hero_css = hero_templates.get(h_preset, hero_templates["focal-push"])
+    scroll_kf = scroll_keyframes.get(s_preset, scroll_keyframes["crisp-rise"])
+    scroll_css = f"""/* Signature Motion #2 ({scroll_move['name']}) | {scroll_move['trigger']} | {s_dur} */
+.bc-scroll-motion {{ opacity: 1; }}
+.bc-scroll-motion.is-inview {{ animation: bcScrollReveal {s_dur} {s_ease} both; }}
+{scroll_kf}"""
+    return f"{hero_css}\n{scroll_css}"
 
 
 def build_scaffold_html(
@@ -1123,11 +1410,15 @@ def build_scaffold_html(
     page_title = title or (brief.strip()[:28] if brief and brief.strip() else (b["zhName"] if det_lang == "zh" else b["name"]))
     is_zh = det_lang == "zh"
     is_dark = b["theme"] == "dark"
+    hero_move, scroll_move = _pick_scaffold_moves(b)
+    motion_css = _build_scaffold_motion_css(b, hero_move, scroll_move)
 
     cta_bg = "var(--accent)" if is_dark else "var(--ink)"
     cta_fg = "var(--accent-ink)" if is_dark else "var(--ink-on-dark)"
 
     style_rules = f"""{tokens_css}
+
+{motion_css}
 
 .container {{ width: 100%; max-width: var(--container-max); margin-inline: auto; padding-inline: clamp(20px, 4.5vw, 56px); }}
 .bar {{ position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--hairline); background: var(--bg); }}
@@ -1142,12 +1433,12 @@ h1 {{ margin: 0; font-family: var(--font-display); font-size: var(--text-hero); 
 h2 {{ margin: 0 0 18px; font-family: var(--font-display); font-size: var(--text-heading); line-height: 1.3; text-wrap: balance; }}
 .lead {{ margin: 22px 0 34px; max-width: 34em; color: var(--ink-muted); }}
 .muted {{ margin: 0; color: var(--ink-muted); max-width: 38em; }}
-.cta {{ display: inline-flex; align-items: center; justify-content: center; padding: 12px 26px; background: {cta_bg}; color: {cta_fg}; border: 1px solid {cta_bg}; border-radius: var(--radius-pill); font-size: var(--text-sm); font-weight: 500; text-decoration: none; cursor: pointer; transition: opacity var(--dur-craft) var(--ease-craft); }}
-.cta:hover {{ opacity: 0.88; }}
+.cta {{ display: inline-flex; align-items: center; justify-content: center; padding: 12px 26px; background: {cta_bg}; color: {cta_fg}; border: 1px solid {cta_bg}; border-radius: var(--radius-pill); font-size: var(--text-sm); font-weight: 500; text-decoration: none; cursor: pointer; transition: opacity var(--dur-craft) var(--ease-craft), transform var(--dur-craft) var(--ease-craft); }}
+.cta:hover {{ opacity: 0.88; transform: translateY(-1px); }}
 .chapter {{ padding-block: var(--section-gap); border-top: 1px solid var(--hairline); }}
 .chapter-grid {{ display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 76px); align-items: start; }}
 .workspace {{ padding-block: 32px 64px; }}
-.workspace-head {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }}
+.workspace-head {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; padding-bottom: 16px; }}
 .segments {{ display: inline-grid; grid-auto-flow: column; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); padding: 2px; }}
 .seg {{ appearance: none; border: 0; background: transparent; color: var(--ink-muted); padding: 7px 14px; border-radius: var(--radius-sm); font-family: inherit; font-size: var(--text-sm); cursor: pointer; transition: background-color var(--dur-craft) var(--ease-craft), color var(--dur-craft) var(--ease-craft); }}
 .seg[aria-selected="true"] {{ background: {cta_bg}; color: {cta_fg}; }}
@@ -1163,12 +1454,22 @@ h2 {{ margin: 0 0 18px; font-family: var(--font-display); font-size: var(--text-
 }}"""
 
     if framework == "react":
-        code = f"""import React, {{ useState }} from 'react';
+        code = f"""import React, {{ useEffect, useState }} from 'react';
 
 const STYLES = `{style_rules}`;
 
 export default function BrandCraftPage() {{
   const [tab, setTab] = useState<'overview' | 'specs'>('overview');
+  useEffect(() => {{
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const els = document.querySelectorAll('.bc-scroll-motion');
+    if (!('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver((entries) => {{
+      entries.forEach((e) => {{ if (e.isIntersecting) {{ e.target.classList.add('is-inview'); io.unobserve(e.target); }} }});
+    }}, {{ threshold: 0.15 }});
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }}, []);
   return (
     <>
       <style>{{STYLES}}</style>
@@ -1182,24 +1483,24 @@ export default function BrandCraftPage() {{
         </div>
       </header>
       <main id="main" className="{ 'container workspace' if mode in ('operate', 'read') else '' }">
-        {f'''<div className="workspace-head">
+        {f'''<div className="workspace-head bc-hero-motion" data-bc-motion-hero="{hero_move['id']}">
           <h1>{page_title}</h1>
           <div className="segments" role="tablist" aria-label="View mode">
             <button type="button" role="tab" className="seg" aria-selected={{tab === 'overview'}} onClick={{() => setTab('overview')}}>{"实时视图" if is_zh else "Live view"}</button>
             <button type="button" role="tab" className="seg" aria-selected={{tab === 'specs'}} onClick={{() => setTab('specs')}}>{"结构明细" if is_zh else "Ledger"}</button>
           </div>
         </div>
-        <section className="panel" id="details">
+        <section className="panel bc-scroll-motion" id="details" data-bc-motion-scroll="{scroll_move['id']}">
           <p className="muted">{{tab === 'overview' ? '{"直接展示真实工作台控件与结构化数据，零营销首屏横幅。" if is_zh else "Direct workspace controls and tabular data with zero marketing hero."}' : '{"切换分段视图查看对齐的等宽参数与历史记录。" if is_zh else "Inspect aligned tabular records and edge states."}'}}</p>
           <p className="tabular-nums">2027 · 01</p>
-        </section>''' if mode in ('operate', 'read') else f'''<section className="hero" id="top">
+        </section>''' if mode in ('operate', 'read') else f'''<section className="hero bc-hero-motion" id="top" data-bc-motion-hero="{hero_move['id']}">
           <div className="container hero-inner">
             <h1>{page_title}</h1>
             <p className="lead">{"用一句具体的材质、动作或真实结果替代空洞口号。" if is_zh else "State clearly what the product does and why it matters in one concrete sentence."}</p>
             <a href="#details" className="cta">{"深入了解" if is_zh else "Explore"}</a>
           </div>
         </section>
-        <section className="chapter" id="details">
+        <section className="chapter bc-scroll-motion" id="details" data-bc-motion-scroll="{scroll_move['id']}">
           <div className="container chapter-grid">
             <div>
               <h2>{"核心体验与真实细节" if is_zh else "Designed around the actual work"}</h2>
@@ -1219,12 +1520,19 @@ export default function BrandCraftPage() {{
   );
 }}
 """
-        return {"brand": b["id"], "brandName": f"{b['name']} ({b['zhName']})", "language": det_lang, "mode": mode, "framework": "react", "html": code}
+        return {"brand": b["id"], "brandName": f"{b['name']} ({b['zhName']})", "language": det_lang, "mode": mode, "framework": "react", "signatureMoves": [hero_move, scroll_move], "html": code}
 
     if framework == "vue":
         code = f"""<script setup lang="ts">
-import {{ ref }} from 'vue';
+import {{ onMounted, ref }} from 'vue';
 const tab = ref<'overview' | 'specs'>('overview');
+onMounted(() => {{
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver((entries) => {{
+    entries.forEach((e) => {{ if (e.isIntersecting) {{ e.target.classList.add('is-inview'); io.unobserve(e.target); }} }});
+  }}, {{ threshold: 0.15 }});
+  document.querySelectorAll('.bc-scroll-motion').forEach((el) => io.observe(el));
+}});
 </script>
 
 <template>
@@ -1239,24 +1547,24 @@ const tab = ref<'overview' | 'specs'>('overview');
   </header>
 
   <main id="main" class="{'container workspace' if mode in ('operate', 'read') else ''}">
-    {f'''<div class="workspace-head">
+    {f'''<div class="workspace-head bc-hero-motion" data-bc-motion-hero="{hero_move['id']}">
       <h1>{page_title}</h1>
       <div class="segments" role="tablist" aria-label="View mode">
         <button type="button" role="tab" class="seg" :aria-selected="tab === 'overview'" @click="tab = 'overview'">{"实时视图" if is_zh else "Live view"}</button>
         <button type="button" role="tab" class="seg" :aria-selected="tab === 'specs'" @click="tab = 'specs'">{"结构明细" if is_zh else "Ledger"}</button>
       </div>
     </div>
-    <section class="panel" id="details">
+    <section class="panel bc-scroll-motion" id="details" data-bc-motion-scroll="{scroll_move['id']}">
       <p class="muted">{{{{ tab === 'overview' ? '{"直接展示真实工作台控件与结构化数据，零营销首屏横幅。" if is_zh else "Direct workspace controls and tabular data with zero marketing hero."}' : '{"对齐等宽参数与完整空态处理。" if is_zh else "Aligned tabular records and clean empty states."}' }}}}</p>
       <p class="tabular-nums">2027 · 01</p>
-    </section>''' if mode in ('operate', 'read') else f'''<section class="hero" id="top">
+    </section>''' if mode in ('operate', 'read') else f'''<section class="hero bc-hero-motion" id="top" data-bc-motion-hero="{hero_move['id']}">
       <div class="container hero-inner">
         <h1>{page_title}</h1>
         <p class="lead">{"用一句具体的材质、动作或真实结果替代空洞口号。" if is_zh else "State clearly what the product does and why it matters in one concrete sentence."}</p>
         <a href="#details" class="cta">{"深入了解" if is_zh else "Explore"}</a>
       </div>
     </section>
-    <section class="chapter" id="details">
+    <section class="chapter bc-scroll-motion" id="details" data-bc-motion-scroll="{scroll_move['id']}">
       <div class="container chapter-grid">
         <div>
           <h2>{"核心体验与真实细节" if is_zh else "Designed around the actual work"}</h2>
@@ -1278,9 +1586,9 @@ const tab = ref<'overview' | 'specs'>('overview');
 {style_rules}
 </style>
 """
-        return {"brand": b["id"], "brandName": f"{b['name']} ({b['zhName']})", "language": det_lang, "mode": mode, "framework": "vue", "html": code}
+        return {"brand": b["id"], "brandName": f"{b['name']} ({b['zhName']})", "language": det_lang, "mode": mode, "framework": "vue", "signatureMoves": [hero_move, scroll_move], "html": code}
 
-    # Default: Standalone HTML5 with non-blocking Google Fonts & live interactive segmented control
+    # Default: Standalone HTML5 with non-blocking Google Fonts & 2 runnable signature motions
     if mode in ("operate", "read"):
         main_block = f"""  <header class="bar">
     <div class="container bar-inner">
@@ -1292,14 +1600,14 @@ const tab = ref<'overview' | 'specs'>('overview');
     </div>
   </header>
   <main id="workspace" class="container workspace">
-    <div class="workspace-head">
+    <div class="workspace-head bc-hero-motion" data-bc-motion-hero="{hero_move['id']}">
       <h1>{page_title}</h1>
       <div class="segments" role="tablist" aria-label="{"视图切换" if is_zh else "View switcher"}">
         <button type="button" role="tab" class="seg" aria-selected="true" data-view="active">{"活跃条目" if is_zh else "Active"}</button>
         <button type="button" role="tab" class="seg" aria-selected="false" data-view="archive">{"归档记录" if is_zh else "Archived"}</button>
       </div>
     </div>
-    <section class="panel" id="details" aria-label="Workspace">
+    <section class="panel bc-scroll-motion" id="details" data-bc-motion-scroll="{scroll_move['id']}" aria-label="Workspace">
       <p class="muted" id="viewSummary">{"在此填入真实工作台控件、结构化数据表或阅读正文，彻底跳过营销首屏横幅。" if is_zh else "Place live workspace controls, structured tables, or editorial content here with zero marketing hero."}</p>
       <table class="ledger tabular-nums">
         <thead>
@@ -1322,14 +1630,14 @@ const tab = ref<'overview' | 'specs'>('overview');
     </div>
   </header>
   <main id="top">
-    <section class="hero">
+    <section class="hero bc-hero-motion" data-bc-motion-hero="{hero_move['id']}">
       <div class="container hero-inner">
         <h1>{page_title}</h1>
         <p class="lead">{"用一句具体的材质、动作或结果替代空洞口号。" if is_zh else "Replace this line with one concrete sentence stating what the product does and why it matters."}</p>
         <a href="#chapter" class="cta">{"深入了解" if is_zh else "Explore"}</a>
       </div>
     </section>
-    <section class="chapter" id="chapter">
+    <section class="chapter bc-scroll-motion" id="chapter" data-bc-motion-scroll="{scroll_move['id']}">
       <div class="container chapter-grid">
         <div>
           <h2>{"核心体验与真实细节" if is_zh else "Designed around the actual work"}</h2>
@@ -1367,10 +1675,30 @@ const tab = ref<'overview' | 'specs'>('overview');
     </div>
   </footer>
   <script>
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!prefersReducedMotion && 'IntersectionObserver' in window) {{
+      const io = new IntersectionObserver((entries) => {{
+        entries.forEach((entry) => {{
+          if (entry.isIntersecting) {{
+            entry.target.classList.add('is-inview');
+            io.unobserve(entry.target);
+          }}
+        }});
+      }}, {{ threshold: 0.15 }});
+      document.querySelectorAll('.bc-scroll-motion').forEach((el) => io.observe(el));
+    }}
     document.querySelectorAll('.seg').forEach((btn) => {{
       btn.addEventListener('click', () => {{
         document.querySelectorAll('.seg').forEach((b) => b.setAttribute('aria-selected', 'false'));
         btn.setAttribute('aria-selected', 'true');
+        if (!prefersReducedMotion) {{
+          const panel = document.getElementById('details');
+          if (panel && panel.classList.contains('bc-scroll-motion')) {{
+            panel.classList.remove('is-inview');
+            void panel.offsetWidth;
+            panel.classList.add('is-inview');
+          }}
+        }}
       }});
     }});
   </script>
@@ -1383,6 +1711,7 @@ const tab = ref<'overview' | 'specs'>('overview');
         "language": det_lang,
         "mode": mode,
         "framework": "html",
+        "signatureMoves": [hero_move, scroll_move],
         "html": html,
     }
 
@@ -1657,7 +1986,7 @@ def verify_target(
         return {
             "available": False,
             "verdict": "SKIPPED",
-            "reason": f"本机 Python 环境未安装 Playwright（{exc}）。静态 36 项审计仍可独立使用。",
+            "reason": f"本机 Python 环境未安装 Playwright（{exc}）。静态 41 项审计仍可独立使用。",
             "issues": [],
             "screenshots": [],
             "visualChecklist": VISUAL_CHECKLIST,
@@ -1774,6 +2103,30 @@ def verify_target(
                             page.screenshot(path=str(p_mob), full_page=False)
                             screenshots.append(str(p_mob))
 
+                    # V09: Reload under prefers-reduced-motion: reduce to verify initial visibility
+                    if label == "desktop":
+                        page.emulate_media(reduced_motion="reduce")
+                        page.reload(wait_until="domcontentloaded", timeout=15000)
+                        page.wait_for_timeout(120)
+                        rm_hidden = page.evaluate(
+                            """() => {
+                              const els = [...document.querySelectorAll('h1, main p')].slice(0, 4);
+                              return els.some((el) => {
+                                const cs = getComputedStyle(el);
+                                const r = el.getBoundingClientRect();
+                                return cs.display !== 'none' && r.height > 0 && Number(cs.opacity) < 0.5;
+                              });
+                            }"""
+                        )
+                        if rm_hidden:
+                            all_issues.append({
+                                "viewport": "desktop-reduced-motion",
+                                "code": "V09_REDUCED_MOTION_HIDDEN_CONTENT",
+                                "message": "在 prefers-reduced-motion: reduce 模式下首次加载时，主标题或首段正文透明度过低/被隐藏。",
+                                "fix": "移除依赖动画或 JS 救活才显示文字的 opacity: 0，保证减少动效模式下页面完整可读。",
+                            })
+                        page.emulate_media(reduced_motion="no-preference")
+
                     ctx.close()
             finally:
                 browser.close()
@@ -1813,6 +2166,18 @@ def render_match_md(res: dict[str, Any]) -> str:
     cadence = "\n".join(f"  {i+1}. {c}" for i, c in enumerate(b["layoutCadence"]))
     forb = "\n".join(f"  - {x}" for x in b["forbidden"])
     mood_line = f"- **命中情绪词**：{', '.join(f'`{m}`' for m in res['matchedMoods'])}\n" if res.get("matchedMoods") else ""
+    moves = b.get("motion", {}).get("signatureMoves", [])
+    moves_rows = "\n".join(
+        f"| {m['name']} | `{m.get('slot', 'interaction')}` | {m['trigger']} | `{m['easing']}` | `{m['duration']}` | {m['elements']} |"
+        for m in moves
+    )
+    moves_section = (
+        f"## 招牌动效清单（构建必用 >= 2 个：首屏 1 + 滚动区 1，纯 CSS/原生 JS 零外库）\n"
+        f"| 动效名称 | 槽位 | 触发方式 | 曲线 | 时长 | 适用元素 |\n"
+        f"| --- | --- | --- | --- | --- | --- |\n"
+        f"{moves_rows}\n\n"
+        if moves else ""
+    )
     return (
         f"# BrandCraft 自动品牌匹配结果\n\n"
         f"- **需求**：{res['brief']}\n"
@@ -1827,8 +2192,9 @@ def render_match_md(res: dict[str, Any]) -> str:
         f"## 整页节奏编排\n{cadence}\n\n"
         f"## 文案与动效气质\n"
         f"- **文案口吻**：{b['copyVoice']}\n"
-        f"- **动效曲线**：`{b['motion']['easing']}`（`{b['motion']['duration']}`）— {b['motion']['signature']}\n"
+        f"- **基础曲线**：`{b['motion']['easing']}`（`{b['motion']['duration']}`）— {b['motion']['signature']}\n"
         f"- **国内零阻塞字体加载**：\n```html\n{build_font_link_html(b['typography']['googleFonts'])}\n```\n\n"
+        f"{moves_section}"
         f"## 本体系硬红线\n{forb}\n\n"
         f"## 开箱即用设计令牌\n```css\n{res['cssTokens'].strip()}\n```\n"
     )
@@ -1837,7 +2203,7 @@ def render_match_md(res: dict[str, Any]) -> str:
 def render_audit_md(res: dict[str, Any]) -> str:
     c = res["counts"]
     lines = [
-        "# BrandCraft 去 AI 味质检报告（Sloplint · 36 项全量基准）",
+        "# BrandCraft 去 AI 味质检报告（Sloplint · 41 项全量基准）",
         "",
         f"- **扫描目标**：`{res['target']}`（共 {res['filesScanned']} 个文件）",
         f"- **综合评分**：**{res['score']} / 100**（评级 **{res['grade']}** · 结论 **`{res['verdict']}`**）",
@@ -1845,7 +2211,7 @@ def render_audit_md(res: dict[str, Any]) -> str:
         "",
     ]
     if not res["findings"]:
-        lines.append("全部 36 项去 AI 味与工艺基准零违规，已达到大师级静态交付底线。")
+        lines.append("全部 41 项去 AI 味、工艺与动效基准零违规，已达到大师级静态交付底线。")
         return "\n".join(lines) + "\n"
 
     for tier, title in [
@@ -1931,7 +2297,7 @@ def render_verify_md(res: dict[str, Any]) -> str:
     checklist = res.get("visualChecklist", VISUAL_CHECKLIST)
     checklist_lines = [
         "",
-        "## 智能体截图肉眼自检清单（必查 4 项）",
+        "## 智能体截图肉眼自检清单（必查 5 项）",
         "请智能体直接查看桌面端（`1440×900`）与移动端（`390×844`）渲染截图，逐项确认：",
         *[f"- [ ] {item}" for item in checklist],
     ]
@@ -1965,7 +2331,7 @@ def render_verify_md(res: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="brandcraft", description="BrandCraft v1.2.0 — World-class anti-AI-slop web design engine.")
+    parser = argparse.ArgumentParser(prog="brandcraft", description="BrandCraft v1.3.0 — World-class anti-AI-slop web design engine.")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_list = sub.add_parser("list", help="List all 12 curated brand design systems")
@@ -1983,7 +2349,7 @@ def main(argv: list[str] | None = None) -> int:
     p_tok.add_argument("--lang", choices=["zh", "en"], default="zh")
     p_tok.add_argument("--target", choices=["css", "tailwind-v4", "tailwind-v3"], default="css")
 
-    p_aud = sub.add_parser("audit", help="Run 36-rule deterministic Anti-AI-Slop linter on a file or directory")
+    p_aud = sub.add_parser("audit", help="Run 41-rule deterministic Anti-AI-Slop & motion linter on a file or directory")
     p_aud.add_argument("path", help="File or directory to audit")
     p_aud.add_argument("--format", choices=["md", "json"], default="md")
     p_aud.add_argument("--strict", action="store_true", help="Exit with code 2 unless verdict is PASS")

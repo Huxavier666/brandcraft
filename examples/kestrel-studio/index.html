@@ -215,13 +215,46 @@
       color: var(--ink);
     }
 
-    /* Interactive Product Stage (Real Obsidian Workbench) */
+    /* Interactive Product Stage (Real Obsidian Workbench + Hairline Shimmer Sweep) */
     .workbench {
+      position: relative;
       border: 1px solid var(--hairline-strong);
       border-radius: var(--radius-md);
       background: var(--surface);
       overflow: hidden;
       box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+      animation: bcObsidianMount 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .workbench::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 1px;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgba(247, 248, 248, 0.65), transparent);
+      animation: bcHairlineShimmer 720ms var(--ease-craft) 120ms both;
+    }
+
+    @keyframes bcHairlineShimmer {
+      from { opacity: 0.9; transform: translate3d(-100%, 0, 0); }
+      to { opacity: 0; transform: translate3d(110%, 0, 0); }
+    }
+
+    @keyframes bcObsidianMount {
+      from { opacity: 0.92; transform: translate3d(0, 12px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    .bc-scroll-motion { opacity: 1; }
+    .bc-scroll-motion.is-inview { animation: bcSpringSettle 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .bc-scroll-motion:nth-child(2).is-inview { animation-delay: 60ms; }
+    .bc-scroll-motion:nth-child(3).is-inview { animation-delay: 120ms; }
+    .bc-scroll-motion:nth-child(4).is-inview { animation-delay: 180ms; }
+
+    @keyframes bcSpringSettle {
+      from { opacity: 0.9; transform: translate3d(0, 16px, 0) scale(0.992); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
 
     .wb-bar {
@@ -318,9 +351,12 @@
       position: absolute;
       top: 0;
       bottom: 0;
+      left: 0;
+      width: 100%;
+      transform-origin: left center;
       border-radius: 2px;
       background: var(--accent);
-      transition: width var(--dur-craft) var(--ease-craft), left var(--dur-craft) var(--ease-craft);
+      transition: transform var(--dur-craft) var(--ease-craft), opacity var(--dur-craft) var(--ease-craft);
     }
 
     .trace-bar.is-ok { background: var(--ok); }
@@ -544,19 +580,19 @@
         </div>
 
         <div class="arch-grid">
-          <article class="arch-cell">
+          <article class="arch-cell bc-scroll-motion" data-bc-motion-scroll="precision-spring-settle">
             <h3>按插件拆出工具定义账单</h3>
             <p>自动识别每个已安装插件注入了多少 JSON Schema 字段，精确标出拖慢首字响应的重型工具。</p>
           </article>
-          <article class="arch-cell">
+          <article class="arch-cell bc-scroll-motion" data-bc-motion-scroll="precision-spring-settle">
             <h3>秒级定位死循环与空转重试</h3>
             <p>当 Agent 连续三次调用相同文件读取或失败命令时，直接在时间轴标红拦截并给出上下文快照。</p>
           </article>
-          <article class="arch-cell">
+          <article class="arch-cell bc-scroll-motion" data-bc-motion-scroll="precision-spring-settle">
             <h3>兼容主流本地 Agent 协议</h3>
             <p>原生解析 MCP stdio、DSH Cordis 工具调用与 OpenAI 兼容接口流式分片，无需改一行业务代码。</p>
           </article>
-          <article class="arch-cell">
+          <article class="arch-cell bc-scroll-motion" data-bc-motion-scroll="precision-spring-settle">
             <h3>纯静态 SQLite 归档回放</h3>
             <p>所有历史会话记录压入单个本地 SQLite 文件，随时按延迟或成本回放任意一次复杂任务。</p>
           </article>
@@ -624,9 +660,21 @@
       rowsEl.innerHTML = d.spans.map((s) => `
         <div class="trace-row">
           <span class="trace-span-name">${s.name}</span>
-          <div class="trace-track"><div class="trace-bar ${s.cls}" style="left:${s.left}%;width:${s.width}%"></div></div>
+          <div class="trace-track"><div class="trace-bar ${s.cls}" style="transform:translateX(${s.left}%) scaleX(${(s.width / 100).toFixed(3)})"></div></div>
           <span class="trace-ms tabular-nums">${s.ms}</span>
         </div>`).join('');
+    }
+
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-inview');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.15 });
+      document.querySelectorAll('.bc-scroll-motion').forEach((el) => io.observe(el));
     }
 
     const segs = document.querySelectorAll('.wb-seg');

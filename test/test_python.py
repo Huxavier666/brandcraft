@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Comprehensive zero-dependency + optional live-browser test suite for BrandCraft v1.1.0."""
+"""Comprehensive zero-dependency + optional live-browser test suite for BrandCraft v1.3.0."""
 
 from __future__ import annotations
 
@@ -21,10 +21,16 @@ SLOPPY_HTML = """<!DOCTYPE html>
 <html>
 <head>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <style>
 html, body { overflow-x: hidden; width: 100vw; font-family: 'Inter', sans-serif; line-height: 1.3; letter-spacing: -0.05em; }
 .hero { background: linear-gradient(135deg, #6366f1, #8b5cf6); transition: all 0.3s; }
 .hero h1 { background: linear-gradient(90deg, #6366f1, #06b6d4); -webkit-background-clip: text; }
+.hero-copy { opacity: 0; }
+.slide-box { transition: width 240ms ease-out, left 240ms ease-out; animation: slowEntry 1.4s ease-out both; }
+.glow-loop { animation: breatheGlow 2s ease-in-out infinite; }
+@keyframes slowEntry { from { height: 0; opacity: 0; } to { height: 240px; opacity: 1; } }
+@keyframes breatheGlow { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
 .blob { filter: blur(90px); transition: transform 1.2s ease-in; }
 .card { border-left: 4px solid #6366f1; border-radius: 16px; backdrop-filter: blur(12px); }
 .glass1 { backdrop-filter: blur(10px); }
@@ -129,6 +135,17 @@ def run_tests() -> None:
     for b in brands:
         t = b["tokens"]
         assert "accentInk" in t, f"Missing accentInk in {b['id']}"
+        moves = b.get("motion", {}).get("signatureMoves", [])
+        assert 3 <= len(moves) <= 5, f"{b['id']} expected 3-5 signatureMoves, got {len(moves)}"
+        assert any(m.get("slot") == "hero" for m in moves), f"{b['id']} missing hero signatureMove"
+        assert any(m.get("slot") == "scroll" for m in moves), f"{b['id']} missing scroll signatureMove"
+        for mv in moves:
+            for field in ("id", "name", "trigger", "easing", "duration", "elements"):
+                assert mv.get(field), f"{b['id']} signatureMove missing {field}"
+            dm = re.match(r"^(\d+(?:\.\d+)?)(ms|s)$", mv["duration"])
+            assert dm, f"Invalid duration {mv['duration']} in {b['id']}"
+            dur_ms = float(dm.group(1)) if dm.group(2) == "ms" else float(dm.group(1)) * 1000
+            assert dur_ms <= 900, f"{b['id']} {mv['id']} duration {dur_ms}ms > 900ms"
         pairs = [
             ("ink/bg", t["ink"], t["bg"]),
             ("ink/bgAlt", t["ink"], t["bgAlt"]),
@@ -171,6 +188,9 @@ def run_tests() -> None:
         ("清冷高级感的性冷淡风独立首饰品牌", "atelier-commerce", "zh", "persuade"),
         ("dreamy moonlight violet romantic fantasy character homepage", "a24-cinema", "en", "experience"),
         ("aloof chic cool-toned luxury fashion boutique", "atelier-commerce", "en", "persuade"),
+        # v1.3.0 Acceptance matching cases (cross-mood + explicit domain + signature motions)
+        ("一家独立茶品牌官网，温柔治愈，东方美学", "guoxue-atelier", "zh", "experience"),
+        ("AI开发者工具落地页，冷淡高级感", "linear-obsidian", "zh", "persuade"),
     ]
     for brief, expected_id, expected_lang, expected_mode in cases:
         res = bc.match_brand(brief)
@@ -185,12 +205,24 @@ def run_tests() -> None:
     assert "浪漫" in dragon_match["matchedMoods"] and "梦幻" in dragon_match["matchedMoods"]
     assert "- **选择理由**：" in bc.render_match_md(dragon_match)
 
-    # Verify v1.2.0 version sync across manifests
+    tea_match = bc.match_brand("一家独立茶品牌官网，温柔治愈，东方美学")
+    tea_md = bc.render_match_md(tea_match)
+    assert tea_match["selected"]["id"] == "guoxue-atelier"
+    assert "## 招牌动效清单" in tea_md and "水墨晕染渐显" in tea_md and "宣纸慢速上浮" in tea_md
+    assert "- **选择理由**：" in tea_md
+
+    dev_match = bc.match_brand("AI开发者工具落地页，冷淡高级感")
+    dev_md = bc.render_match_md(dev_match)
+    assert dev_match["selected"]["id"] == "linear-obsidian"
+    assert "## 招牌动效清单" in dev_md and "发丝线微光扫过" in dev_md and "精密阻尼位移" in dev_md
+    assert "- **选择理由**：" in dev_md
+
+    # Verify v1.3.0 version sync across manifests
     for rel_manifest in ["package.json", "plugin.json", ".claude-plugin/plugin.json", "skills/brandcraft/references/brands.json"]:
         m_data = json.loads((ROOT / rel_manifest).read_text(encoding="utf-8"))
-        assert m_data["version"] == "1.2.0", f"{rel_manifest} version is {m_data.get('version')}, expected 1.2.0"
+        assert m_data["version"] == "1.3.0", f"{rel_manifest} version is {m_data.get('version')}, expected 1.3.0"
     skill_md = (ROOT / "skills" / "brandcraft" / "SKILL.md").read_text(encoding="utf-8")
-    assert 'version: "1.2.0"' in skill_md
+    assert 'version: "1.3.0"' in skill_md
 
     # 3. Tailwind v4 & v3 token emission
     tw4 = bc.build_css_tokens(brands[1], "zh", target="tailwind-v4")
@@ -206,7 +238,7 @@ def run_tests() -> None:
         res_slop = bc.audit_target(str(slop_file))
         codes = {f["code"] for f in res_slop["findings"]}
         assert res_slop["verdict"] == "FAIL"
-        assert res_slop["rulesChecked"] == 36
+        assert res_slop["rulesChecked"] == 41
         assert res_slop["score"] == 0
         for must_catch in [
             "F01_PURPLE_SLOP_GRADIENT",
@@ -223,6 +255,9 @@ def run_tests() -> None:
             "F12_CJK_CRUSHED_TRACKING",
             "F13_NO_DESIGN_TOKENS",
             "F14_BROKEN_LOCAL_ASSET_OR_HIDDEN_CONTENT",
+            "F15_INITIAL_HIDDEN_COPY",
+            "F16_LAYOUT_THRASHING_ANIMATION",
+            "F17_EXTERNAL_MOTION_LIBRARY",
             "R01_EYEBROW_KICKER",
             "R02_DECORATIVE_PILL_BADGE",
             "R03_THREE_COLUMN_ICON_CARD_GRID",
@@ -238,6 +273,8 @@ def run_tests() -> None:
             "R13_BOUNCY_OR_SLOPPY_MOTION",
             "R14_GLUED_ARROW_LINK",
             "R15_EXCESSIVE_GLASSMORPHISM",
+            "R16_EXCESSIVE_ENTRANCE_DURATION",
+            "R17_INFINITE_ATTENTION_ANIMATION",
             "P01_MISSING_LANG_OR_VIEWPORT",
             "P02_MISSING_CJK_FONT_FALLBACK",
             "P03_MISSING_TABULAR_NUMS",
@@ -245,6 +282,80 @@ def run_tests() -> None:
             "P07_RENDER_BLOCKING_WEB_FONT",
         ]:
             assert must_catch in codes, f"Expected rule {must_catch} to fire, got: {sorted(codes)}"
+
+        # 4b. Targeted motion rule unit tests (decimal .5s non-FP, Tailwind arbitrary duration, adversarial F15/F16/F17/R16/R17/F05)
+        motion_bad = td_path / "motion_bad.tsx"
+        motion_bad.write_text(
+            """import gsap from 'gsap';
+import Lenis from '@studio-freight/lenis';
+export function BadMotion() {
+  return (
+    <section className="opacity-0 animate-pulse duration-[1500ms] duration-[1.2s] transition-[width]">
+      <h1 style={{ opacity: 0 }}>Bad Motion</h1>
+      <div className="opacity-0"><p>Wrapped hidden copy</p></div>
+    </section>
+  );
+}""",
+            encoding="utf-8",
+        )
+        mb_codes = {f["code"] for f in bc.audit_target(str(motion_bad))["findings"]}
+        for expected_m in [
+            "F05_NO_REDUCED_MOTION",
+            "F15_INITIAL_HIDDEN_COPY",
+            "F16_LAYOUT_THRASHING_ANIMATION",
+            "F17_EXTERNAL_MOTION_LIBRARY",
+            "R16_EXCESSIVE_ENTRANCE_DURATION",
+            "R17_INFINITE_ATTENTION_ANIMATION",
+        ]:
+            assert expected_m in mb_codes, f"Motion TSX missed {expected_m}: {mb_codes}"
+
+        # Valid shorthand decimals (.5s / .35s) & boundary duration-[900ms] must NOT false-positive R16
+        motion_edge_ok = td_path / "motion_edge_ok.html"
+        motion_edge_ok.write_text(
+            CLEAN_HTML.replace(
+                "a { color: var(--accent);",
+                "@keyframes settle { from { opacity: 0.9; transform: translateY(8px); } to { opacity: 1; transform: none; } }\n"
+                "    .ok-short { animation: settle .5s cubic-bezier(0.22, 1, 0.36, 1) both; }\n"
+                "    .ok-dur { animation-name: settle; animation-duration: .35s; }\n"
+                "    a { color: var(--accent);",
+            ).replace("<h1>", '<h1 class="duration-[900ms]">'),
+            encoding="utf-8",
+        )
+        ok_aud = bc.audit_target(str(motion_edge_ok))
+        assert ok_aud["score"] == 100 and ok_aud["verdict"] == "PASS", f"Valid .5s / 900ms false-positived: {ok_aud}"
+
+        # Multi-segment animation slow 2nd leg + .fade-up + local aos.js + WAAPI layout/infinite + single F15 (no F14 double penalty)
+        motion_adv_html = td_path / "motion_adv.html"
+        motion_adv_html.write_text(
+            CLEAN_HTML.replace(
+                "</head>",
+                '<script src="./vendor/aos.js"></script></head>',
+            ).replace(
+                "a { color: var(--accent);",
+                ".fade-up { opacity: 0; }\n"
+                "    .multi-anim { animation: fastIn 300ms cubic-bezier(0.22, 1, 0.36, 1), slowSecond 1.5s ease-out; }\n"
+                "    .multi-inf { animation-iteration-count: 1, infinite; }\n"
+                "    a { color: var(--accent);",
+            ).replace(
+                "</body>",
+                "<script>document.querySelector('h1').animate([{ width: '0px' }, { width: '100px' }], { duration: 400, iterations: Infinity });</script></body>",
+            ),
+            encoding="utf-8",
+        )
+        adv_codes = {f["code"] for f in bc.audit_target(str(motion_adv_html))["findings"]}
+        for expected_adv in [
+            "F15_INITIAL_HIDDEN_COPY",
+            "F16_LAYOUT_THRASHING_ANIMATION",
+            "F17_EXTERNAL_MOTION_LIBRARY",
+            "R16_EXCESSIVE_ENTRANCE_DURATION",
+            "R17_INFINITE_ATTENTION_ANIMATION",
+        ]:
+            assert expected_adv in adv_codes, f"Adversarial HTML missed {expected_adv}: {adv_codes}"
+
+        single_hidden_h1 = td_path / "single_hidden_h1.html"
+        single_hidden_h1.write_text(CLEAN_HTML.replace("<h1>", '<h1 style="opacity: 0">'), encoding="utf-8")
+        sh_codes = [f["code"] for f in bc.audit_target(str(single_hidden_h1))["findings"]]
+        assert sh_codes == ["F15_INITIAL_HIDDEN_COPY"], f"Expected single F15 without F14 double-penalty, got {sh_codes}"
 
         # 5. Clean HTML -> 100/100 Grade S PASS
         clean_file = td_path / "clean.html"
@@ -295,15 +406,35 @@ def run_tests() -> None:
         assert bc.audit_target(str(clean_tsx))["score"] == 100
         assert bc.audit_target(str(react_dir))["score"] == 100
 
-        # 7. Scaffold across ALL 12 brands and ALL 3 frameworks (html, react, vue) -> 100/100 PASS!
+        # 7. Scaffold across ALL 12 brands and ALL 3 frameworks (html, react, vue) -> 2 embedded signature motions + 100/100 PASS!
         scf_dir = td_path / "scaffolds"
         scf_dir.mkdir()
         for b in brands:
+            for mv in b["motion"]["signatureMoves"]:
+                if mv.get("slot") in ("hero", "scroll"):
+                    assert mv.get("preset"), f"Missing reusable preset in {b['id']}.{mv['id']}"
             scf_h = bc.build_scaffold_html("品牌测试项目", forced_id=b["id"], framework="html")
+            assert len(scf_h.get("signatureMoves", [])) == 2, f"Expected 2 signatureMoves for {b['id']}"
+            assert "data-bc-motion-hero=" in scf_h["html"] and "data-bc-motion-scroll=" in scf_h["html"]
             p_h = scf_dir / f"{b['id']}.html"
             p_h.write_text(scf_h["html"], encoding="utf-8")
             aud_h = bc.audit_target(str(p_h))
             assert aud_h["score"] == 100 and aud_h["verdict"] == "PASS", f"HTML scaffold failed for {b['id']}: {aud_h}"
+            # Also verify read/operate mode has live hero motion selector (never dead `.hero-inner`-only CSS)
+            scf_read = bc.build_scaffold_html("技术文档博客", forced_id=b["id"], framework="html")
+            css_block = scf_read["html"].split("<style>")[1].split("</style>")[0]
+            if ".bc-hero-motion .hero-inner" in css_block:
+                assert ".workspace-head.bc-hero-motion" in css_block, f"Dead .hero-inner selector in read mode for {b['id']}"
+
+        # Acceptance tea scaffold test
+        tea_scf = bc.build_scaffold_html("一家独立茶品牌官网，温柔治愈，东方美学", framework="html")
+        assert tea_scf["brand"] == "guoxue-atelier"
+        assert "data-bc-motion-hero=\"ink-wash-reveal\"" in tea_scf["html"]
+        assert "data-bc-motion-scroll=\"rice-paper-float\"" in tea_scf["html"]
+        tea_scf_path = scf_dir / "tea_acceptance.html"
+        tea_scf_path.write_text(tea_scf["html"], encoding="utf-8")
+        tea_aud = bc.audit_target(str(tea_scf_path))
+        assert tea_aud["score"] == 100 and tea_aud["verdict"] == "PASS", tea_aud
 
         for fw, ext in [("react", ".tsx"), ("vue", ".vue")]:
             for brief in ["极简 AI 开发者暗黑官网", "研发预算后台管理系统看板"]:
@@ -324,11 +455,11 @@ def run_tests() -> None:
         examples_audit = bc.audit_target(str(ROOT / "examples"))
         assert examples_audit["score"] == 100 and examples_audit["verdict"] == "PASS", f"Examples audit failed: {examples_audit}"
 
-        # 10. Live headless browser `verify` test + 4-item visual self-check checklist
+        # 10. Live headless browser `verify` test + 5-item visual self-check checklist
         v_res = bc.verify_target(str(ROOT / "examples" / "meridian-console"), mode="operate")
-        assert len(v_res.get("visualChecklist", [])) == 4
+        assert len(v_res.get("visualChecklist", [])) == 5
         v_md = bc.render_verify_md(v_res)
-        assert "智能体截图肉眼自检清单" in v_md and "切脸" in v_md and "遮挡" in v_md
+        assert "智能体截图肉眼自检清单（必查 5 项）" in v_md and "切脸" in v_md and "遮挡" in v_md and "减少动效" in v_md
         if v_res.get("available"):
             assert v_res["verdict"] == "PASS", f"Live verify failed on meridian-console: {v_res}"
             # Also verify it catches real horizontal overflow in browser!
@@ -340,6 +471,17 @@ def run_tests() -> None:
             )
             v_bad = bc.verify_target(str(ovf_html))
             assert v_bad["verdict"] == "FAIL" and any(i["code"] == "V02_HORIZONTAL_OVERFLOW" for i in v_bad["issues"]), v_bad
+            # Verify V09 catches JS-rescued hidden heading when reloaded under prefers-reduced-motion: reduce!
+            rm_trap = td_path / "rm_trap.html"
+            rm_trap.write_text(
+                '<!DOCTYPE html><html lang="zh-CN"><head><meta name="viewport" content="width=device-width,initial-scale=1">'
+                '<style>h1 { opacity: 0; } h1.shown { opacity: 1; }</style></head>'
+                '<body><main><h1>JS Rescued Title</h1><p>Body copy</p></main>'
+                '<script>if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) { document.querySelector("h1").classList.add("shown"); }</script></body></html>',
+                encoding="utf-8",
+            )
+            v_rm = bc.verify_target(str(rm_trap))
+            assert v_rm["verdict"] == "FAIL" and any(i["code"] == "V09_REDUCED_MOTION_HIDDEN_CONTENT" for i in v_rm["issues"]), v_rm
 
         # 11. CLI exit code checks
         p_ok = subprocess.run([sys.executable, str(ENGINE), "audit", str(clean_file), "--strict", "--format", "json"], capture_output=True, text=True, encoding="utf-8")
@@ -347,7 +489,7 @@ def run_tests() -> None:
         p_fail = subprocess.run([sys.executable, str(ENGINE), "audit", str(slop_file), "--strict"], capture_output=True, text=True, encoding="utf-8")
         assert p_fail.returncode == 2
 
-    print("ALL PYTHON BRANDCRAFT v1.2.0 TESTS PASSED (11/11 test suites: 132 WCAG pairs, mood matching + reasons, 36 rules, React/Vue/Tailwind, 3 examples & live browser verify checklist).")
+    print("ALL PYTHON BRANDCRAFT v1.3.0 TESTS PASSED (11/11 test suites: 132 WCAG pairs, 48 signature motions, mood+domain routing, 41 rules, React/Vue/Tailwind, 3 examples & 5-item verify checklist).")
 
 
 if __name__ == "__main__":

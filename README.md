@@ -1,15 +1,16 @@
 <div align="center">
   <img src="assets/icon-256.png" width="96" height="96" alt="BrandCraft Icon" />
   <h1>BrandCraft</h1>
-  <p><strong>大品牌级、零 AI 味的跨平台通用网页设计插件（v1.2.0）</strong><br/>
-  Zero-Slop, Brand-Grade Universal Web Design Plugin with 12 Master Brand Systems & 36-Rule Deterministic Sloplint Auditor — for Antigravity, DeepSeek Harness (DSH), Claude Code, Cursor, Codex & Doubao Desktop</p>
+  <p><strong>大品牌级、零 AI 味的跨平台通用网页设计插件（v1.3.0）</strong><br/>
+  Zero-Slop, Brand-Grade Universal Web Design Plugin with 12 Master Brand Systems, Signature Motion Choreography & 41-Rule Deterministic Sloplint Auditor — for Antigravity, DeepSeek Harness (DSH), Claude Code, Cursor, Codex & Doubao Desktop</p>
 
   <p>
     <a href="https://github.com/Huxavier666/brandcraft/actions/workflows/ci.yml"><img src="https://github.com/Huxavier666/brandcraft/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-    <img src="https://img.shields.io/badge/version-v1.2.0-111827" alt="v1.2.0" />
+    <img src="https://img.shields.io/badge/version-v1.3.0-111827" alt="v1.3.0" />
     <img src="https://img.shields.io/badge/dependencies-0-10b981" alt="Zero Dependencies" />
     <img src="https://img.shields.io/badge/brands-12%20WCAG--AA%20Systems-141413" alt="12 Brand Systems" />
-    <img src="https://img.shields.io/badge/sloplint-36--rule%20%2B%20Live%20Verify-d92b21" alt="36-rule Sloplint" />
+    <img src="https://img.shields.io/badge/motion-48%20Pure--CSS%20Signature%20Moves-c8a96e" alt="48 Signature Motions" />
+    <img src="https://img.shields.io/badge/sloplint-41--rule%20%2B%20Live%20Verify-d92b21" alt="41-rule Sloplint" />
     <img src="https://img.shields.io/badge/stacks-HTML%20%7C%20React%20%7C%20Vue%20%7C%20Tailwind-0f62fe" alt="Multi-Framework" />
     <img src="https://img.shields.io/badge/CJK-Win%20%2B%20Mac%20%2B%20CN%200ms-9e3329" alt="CJK Calibrated" />
     <img src="https://img.shields.io/badge/License-MIT-blue" alt="MIT License" />
@@ -22,15 +23,16 @@
 
 默认状态下的 AI 写网页，十个有九个长着同一张“AI 模板脸”：紫蓝渐变、霓虹模糊光斑、标题上硬挂英文大写小眉标、Emoji 当图标、卡片套卡片、千篇一律的 50/50 首屏配三列假数据 KPI、满口「全面赋能 / 一站式解决方案 / seamless」。而现有的欧美去 AI 味工具要么配置繁琐，要么**对中文情绪意境不敏感、不懂国内网络环境与学生课程作业场景**（Google Fonts 同步阻塞白屏 20 秒、外链图裂图、汉字负字距挤成一团）。
 
-**BrandCraft `v1.2.0` 是专为“装完就能懒人出大片、商业项目与课程作业通吃”打造的零依赖通用插件**：
+**BrandCraft `v1.3.0` 是专为“装完就能懒人出大片、高级动效与克制美学兼得、商业项目与课程作业通吃”打造的零依赖通用插件**：
 
-- **情绪词 + 行业词双维精准匹配（附选择理由）**：不仅识别行业品类，更对**浪漫、梦幻、月光、紫罗兰、温柔、治愈、可爱、高级感、冷淡、冷峻硬核、禅意**等中英文情绪与色彩氛围词赋予高权重（例如「银龙娘个人主页，紫罗兰与月光，浪漫梦幻」精准锁定暗调叙事画廊 `a24-cinema` 而非硬朗白底平面风），并自动输出一句清晰的**选择理由**。
+- **招牌动效层（12 套体系 × 4 个专属招牌动效 = 48 套零外库招式）**：告别只有静态高级感的“静帧网页”！每套品牌都配有与气质高度吻合的纯 CSS / 原生 JS 招牌动效（观夏水墨晕染+慢速上浮、Linear 发丝线微光扫过+精密阻尼位移、A24 电影缓慢推镜+暗房淡入、Apple 滚动缩放+视差、Stripe 海蓝光泽缓流+等宽数字滚动、瑞士平面网格线生长+硬切位移、控制台数据刷新微闪+按需骨架屏等）。`match` 直接列出招牌动效表，`scaffold` 自带该体系 2 个可运行动效示例，严禁引入 GSAP 等外部动效库。
+- **情绪词 + 行业词双维精准匹配（附选择理由）**：不仅识别行业品类，更对**浪漫、梦幻、月光、紫罗兰、温柔、治愈、可爱、高级感、冷淡、冷峻硬核、禅意**等中英文情绪与色彩氛围词赋予高权重（例如「银龙娘个人主页，紫罗兰与月光，浪漫梦幻」锁定 `a24-cinema`，「一家独立茶品牌官网，温柔治愈，东方美学」锁定观夏新中式 `guoxue-atelier`，「AI开发者工具落地页，冷淡高级感」锁定 `linear-obsidian`），并自动输出一句清晰的**选择理由**。
 - **12 套全量 WCAG AA 数学验算的大品牌基因库**：深度拆解 Apple、Linear、Stripe、Aesop、Teenage Engineering、DJI、Pentagram 瑞士平面、观夏当代新中式、Vercel、A24、SSENSE/Toteme、IBM Carbon 控制台的色彩令牌（含专用按钮高对比前景色 `--accent-ink`）、字阶比例、留白节奏与动效物理曲线。
 - **真素材优先配图路线（零外链裂图）**：严格遵循 **用户提供的图 > 真素材图库（Pexels 优先，实际下载到本地 `./assets/` 并验证文件存在） > 生图工具 > 内联 SVG/Canvas**；严禁外链热链图片与瞎编 URL，`F14` 规则机械校验每一个本地资源文件真实落盘。
-- **内置 `Homework` 课程作业 / 实训模式**：需求含「作业 / 课程设计 / 实训」时自动切换——配图只用真素材不生图、品牌感自然降一档贴合优秀学生作品、中文文案采用真诚学生口吻去 AI 腔、全站导航与交互 100% 真链接可点零死链、图文内容做满，同时照常通过 36 项质检！
+- **内置 `Homework` 课程作业 / 实训模式**：需求含「作业 / 课程设计 / 实训」时自动切换——配图只用真素材不生图、品牌感自然降一档贴合优秀学生作品、中文文案采用真诚学生口吻去 AI 腔、全站导航与交互 100% 真链接可点零死链、图文内容做满，同时照常通过 41 项质检！
 - **Windows + macOS 双端中文字体校准 & 国内网络 0ms 秒开**：配齐苹方 / 华文宋体（macOS）与华文中宋 `STZhongsong` / 鸿蒙黑体 / 微软雅黑 UI（Windows），配合异步 `media="print" onload="this.media='all'"` 字体加载，彻底杜绝离线白屏转圈与粗糙点阵宋体。
-- **原生适配 HTML + React (JSX/TSX) + Vue 3 (SFC) + Tailwind v4/v3**：支持导出 `:root` CSS、Tailwind v4 `@theme` 或 Tailwind v3 配置，一键生成 `html` / `react` / `vue` 满分骨架，旧项目 `redesign` 自动识别技术栈并保留原有标题导航。
-- **36-rule 确定性代码质检（`audit`）+ 真机像素验收与 4 项截图自检清单（`verify`）**：静态扫描覆盖 `F01–F14` 红线、`R01–R15` 惯性套路与 `P01–P07` 精修；`verify` 一键拉起无头 Edge/Chrome 实测 `1440×900` 与 `390×844` 溢出/报错/裂图/对比度，并附 **4 项截图肉眼自检清单**（查切脸、查标题遮挡主体、查配色主题一致性、查导航可读性）。
+- **原生适配 HTML + React (JSX/TSX) + Vue 3 (SFC) + Tailwind v4/v3**：支持导出 `:root` CSS、Tailwind v4 `@theme` 或 Tailwind v3 配置，一键生成自带 2 个品牌招牌动效的 `html` / `react` / `vue` 满分骨架，旧项目 `redesign` 自动识别技术栈并保留原有标题导航。
+- **41-rule 确定性代码与动效质检（`audit`）+ 真机像素验收与 5 项截图自检清单（`verify`）**：静态扫描覆盖 `F01–F17` 红线（含防初始隐身 `opacity: 0`、防 `width/height/top/left` 重排动画、禁外部动效库）、`R01–R17` 惯性套路（含入场 `<= 900ms` 与禁无限闪烁抢戏动画）与 `P01–P07` 精修；`verify` 一键拉起无头 Edge/Chrome 实测 `1440×900` 与 `390×844` 溢出/报错/裂图/对比度/减少动效可读性，并附 **5 项截图肉眼自检清单**。
 - **按需轻量自更新检查**：每次调用前仅比对上游 `version` 字段，有新版才拉取更新并跑测试验证，无新版直接执行，绝不重复全量拉取。
 
 ---
@@ -132,40 +134,40 @@ python skills/brandcraft/scripts/brandcraft.py scaffold "研发预算核销后�
 # 4) 诊断旧项目（自动识别 React/Vue/Tailwind 技术栈 + 提取需保留的标题导航 + 输出改造方案）
 python skills/brandcraft/scripts/brandcraft.py redesign ./legacy-site --brief "升级为 Stripe 金融工程风"
 
-# 5) 36-rule 确定性去 AI 味静态质检（支持单文件或整个前端工程目录）
+# 5) 41-rule 确定性去 AI 味与动效静态质检（支持单文件或整个前端工程目录）
 python skills/brandcraft/scripts/brandcraft.py audit ./examples --strict
 
-# 6) 一键无头浏览器真机像素验收 + 输出 4 项智能体截图肉眼自检清单
+# 6) 一键无头浏览器真机像素验收 + 输出 5 项智能体截图肉眼自检清单
 python skills/brandcraft/scripts/brandcraft.py verify ./examples/meridian-console --out-dir ./shots --strict
 ```
 
 ---
 
-## 12 套内置顶级大品牌设计基因库
+## 12 套内置顶级大品牌设计基因库（含专属招牌动效）
 
-| ID | 体系名称 | 灵感标杆 | 主题 | 页面模式 | 最适合做什么（含情绪氛围） |
+| ID | 体系名称 | 灵感标杆 | 主题 | 模式 | 招牌动效亮点（纯 CSS / 原生 JS） |
 | --- | --- | --- | --- | --- | --- |
-| `apple-gallery` | 苹果画廊极简风 | Apple / B&O / Leica | 黑白交替 | `persuade` | 消费硬件、旗舰新品发布、大气纯净展示 |
-| `linear-obsidian` | Linear 黑曜石精密风 | Linear / Raycast / Cursor | 深黑 | `persuade` | AI 产品、开发者工具、冷峻硬核暗黑科技 |
-| `stripe-kinetic` | Stripe 金融工程风 | Stripe / Plaid / Mercury | 明亮 | `persuade` | 金融科技、B2B 平台、律所咨询、稳重商务 |
-| `aesop-editorial` | Aesop 植物画册风 | Aesop / Kinfolk / Cereal | 暖纸 | `persuade` | 咖啡烘焙、医疗诊所、温柔治愈、可爱松弛 |
-| `teenage-hardware` | 工业精密仪器风 | Teenage Engineering / Braun / Nothing | 浅灰 | `experience` | 音频合成器、机械键盘、复古未来俏皮极客 |
-| `dji-showroom` | 大疆工程展厅风 | DJI / Sony / Polestar | 纯白 | `persuade` | 无人机、影像器材、机器人、动感硬朗影棚 |
-| `swiss-editorial` | 瑞士平面策展风 | Pentagram / Monocle | 画廊白 | `read` | 设计/建筑工作室、高校课题组学术页、理性先锋简历 |
-| `guoxue-atelier` | 当代东方新中式极简风 | 观夏 / 上下 / 故宫文创 | 宣纸/黛墨 | `experience` | 茶品牌、东方香氛、非遗文创、禅意空灵古韵 |
-| `vercel-monochrome` | Vercel 极简黑白风 | Vercel / Geist / Resend | 黑白 | `read` | 开源项目、技术文档、组件库、纯黑白极客 |
-| `a24-cinema` | A24 电影暗房画廊风 | A24 / MUBI / Criterion | 暗房黑 | `experience` | 影视游戏、角色/OC 主页、浪漫梦幻、月光暗夜叙事 |
-| `atelier-commerce` | 买手店精品电商风 | SSENSE / Toteme / HAY | 纯白 | `persuade` | 独立服饰、珠宝腕表、高级感、清冷性冷淡风 |
-| `console-precision` | 专业级工具工作台风 | IBM Carbon / Supabase / Retool | 浅灰 | `operate` | 后台管理、数据看板、财务/教务台、高效实用工具 |
+| `apple-gallery` | 苹果画廊极简风 | Apple / B&O / Leica | 黑白交替 | `persuade` | 焦点微距定格、滚动微幅缩放、层次静谧视差、镜头推近 |
+| `linear-obsidian` | Linear 黑曜石精密风 | Linear / Raycast / Cursor | 深黑 | `persuade` | 发丝线微光扫过、精密阻尼位移、边缘微光追踪、指令瞬启 |
+| `stripe-kinetic` | Stripe 金融工程风 | Stripe / Plaid / Mercury | 明亮 | `persuade` | 海蓝光泽缓流、等宽数字滚动、四栏网格浮现、景深轻浮 |
+| `aesop-editorial` | Aesop 植物画册风 | Aesop / Kinfolk / Cereal | 暖纸 | `persuade` | 静物画卷缓启、书册纸页微浮、细线墨痕滑出、画册微推 |
+| `teenage-hardware` | 工业精密仪器风 | Teenage Engineering / Braun / Nothing | 浅灰 | `experience` | 刻度标尺咬合、栅格阶梯入位、机械按键阻尼回弹、安全橙切档 |
+| `dji-showroom` | 大疆工程展厅风 | DJI / Sony / Polestar | 纯白 | `persuade` | 影棚光圈拉焦、云台平稳推进、变焦镜组微推、参数瞬切 |
+| `swiss-editorial` | 瑞士平面策展风 | Pentagram / Monocle | 画廊白 | `read` | 网格线精准生长、硬切位移动画、索引行反色、朱红标尺切入 |
+| `guoxue-atelier` | 当代东方新中式极简风 | 观夏 / 上下 / 故宫文创 | 宣纸/黛墨 | `experience` | 水墨晕染渐显、宣纸慢速上浮、朱砂印记轻落、墨线缓展 |
+| `vercel-monochrome` | Vercel 极简黑白风 | Vercel / Geist / Resend | 黑白 | `read` | 十字准星定标、文档锐利浮现、CLI 复制确认、黑白描边提亮 |
+| `a24-cinema` | A24 电影暗房画廊风 | A24 / MUBI / Criterion | 暗房黑 | `experience` | 电影缓慢推镜、暗房银幕淡入、宽银幕剧照微移、演职表亮行 |
+| `atelier-commerce` | 买手店精品电商风 | SSENSE / Toteme / HAY | 纯白 | `persuade` | 画册大片定格、4:5 陈列格浮现、面料细节柔切、规格瞬切 |
+| `console-precision` | 专业级工具工作台风 | IBM Carbon / Supabase / Retool | 浅灰 | `operate` | 工作台瞬时就绪、数据刷新微闪、按需数据骨架屏、行选切面 |
 
 ---
 
-## 36-rule 三阶静态质检（`audit`）+ 真机像素与截图自检（`verify`）
+## 41-rule 三阶静态质检（`audit`）+ 真机像素与 5 项截图自检（`verify`）
 
-- **红线 `FLOOR`（`F01–F14`，-12 分/项，不可豁免，出现即 `FAIL`）**：紫蓝默认渐变/霓虹阴影、UI 滥用 Emoji 当图标、`transition: all`、`overflow-x: hidden` / `100vw`、缺少 `prefers-reduced-motion`、缺少 `:focus-visible`、中英文 AI 空洞套话、编造 `10x faster` / `99.99%` 假指标、圆角卡片左侧粗彩条、卡片套卡片、占位图/瞎编图链、中文负字距挤压或憋闷行高、缺少 `:root`/`@theme` 令牌、引用的本地图片文件不存在（防裂图）或主标题初始写死 `opacity: 0`。
-- **惯性 `REFLEX`（`R01–R15`，-5 分/项，可用 `brandcraft-waive` 留痕豁免）**：标题上方 `.eyebrow` 眉标、装饰性胶囊标签、三列均分图标卡片矩阵、50/50 首屏配底部 KPI 统计条、`<br><em>` 劈裂斜体标题、`background-clip: text` 渐变字、`blur(60px+)` 霓虹光斑、重复 `01/02/03` 编号、假 `LIVE`/`SCROLL DOWN`、全站仅默认 `Inter`、滥用长破折号、按钮墙、弹簧过冲/`animate-bounce`/迟钝过渡、硬粘字符箭头、全站过度毛玻璃。
+- **红线 `FLOOR`（`F01–F17`，-12 分/项，不可豁免，出现即 `FAIL`）**：紫蓝默认渐变/霓虹阴影、UI 滥用 Emoji 当图标、`transition: all`、`overflow-x: hidden` / `100vw`、缺少 `prefers-reduced-motion`、缺少 `:focus-visible`、中英文 AI 空洞套话、编造 `10x faster` / `99.99%` 假指标、圆角卡片左侧粗彩条、卡片套卡片、占位图/瞎编图链、中文负字距挤压或憋闷行高、缺少 `:root`/`@theme` 令牌、引用的本地图片不存在、**标题/正文初始 `opacity: 0` 等 JS 救活（`F15`）**、**动画/过渡 `width/height/top/left/margin/padding` 造成重排（`F16`）**、**引入 GSAP/AOS/Framer Motion 等外部动效库（`F17`）**。
+- **惯性 `REFLEX`（`R01–R17`，-5 分/项，可用 `brandcraft-waive` 留痕豁免）**：标题上方 `.eyebrow` 眉标、装饰性胶囊标签、三列均分图标卡片矩阵、50/50 首屏配底部 KPI 统计条、`<br><em>` 劈裂斜体标题、`background-clip: text` 渐变字、`blur(60px+)` 霓虹光斑、重复 `01/02/03` 编号、假 `LIVE`/`SCROLL DOWN`、全站仅默认 `Inter`、滥用长破折号、按钮墙、弹簧过冲/`animate-bounce`/迟钝过渡、硬粘字符箭头、全站过度毛玻璃、**单元素入场时长超过 `900ms`（`R16`）**、**无限循环注意力抢夺动画（`R17`：呼吸光晕/满屏闪烁/`animate-pulse`/`animate-ping`）**。
 - **精修 `FINISH`（`P01–P07`，-2 分/项）**：`lang` 与 `viewport` 声明、Windows+macOS 中文字体栈、`tabular-nums` 等宽数字、硬编码字族上限、设计令牌外散落色值、响应式断点、Google Fonts 国内零阻塞异步加载检测。
-- **真机渲染与截图自检 `VERIFY`**：无头浏览器实测 `V01–V08` 几何/对比度指标，并附 **4 项截图肉眼自检清单**（主图裁切是否切脸、标题是否遮挡主体、配色是否与主题一致、导航是否清晰可读）。
+- **真机渲染与截图自检 `VERIFY`**：无头浏览器实测 `V01–V09` 几何/对比度/减少动效模式指标，并附 **5 项截图肉眼自检清单**（查切脸、查标题遮挡主体、查配色主题一致性、查导航可读性、查动效克制且减少动效模式下完整可读）。
 
 ---
 

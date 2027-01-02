@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * Comprehensive zero-dependency Node.js test suite for BrandCraft v1.1.0:
+ * Comprehensive zero-dependency Node.js test suite for BrandCraft v1.3.0:
  * - CommonJS DSH 0.2/0.3/0.4 plugin entry (index.js)
  * - ESM CLI engine (skills/brandcraft/scripts/brandcraft.mjs)
- * - 12 WCAG-AA verified brand systems, word-boundary matching, 36-rule sloplint,
- *   Tailwind v4/v3 tokens, HTML/React/Vue scaffolds, project-aware redesign, and DSH registration.
+ * - 12 WCAG-AA verified brand systems, 48 signature motions, word-boundary & mood matching,
+ *   41-rule sloplint (with motion laws), Tailwind v4/v3 tokens, HTML/React/Vue motion scaffolds,
+ *   project-aware redesign, 5-item checklist, and DSH registration.
  */
 
 import assert from 'node:assert/strict';
@@ -25,10 +26,16 @@ const SLOPPY_HTML = `<!DOCTYPE html>
 <html>
 <head>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <style>
 html, body { overflow-x: hidden; width: 100vw; font-family: 'Inter', sans-serif; line-height: 1.3; letter-spacing: -0.05em; }
 .hero { background: linear-gradient(135deg, #6366f1, #8b5cf6); transition: all 0.3s; }
 .hero h1 { background: linear-gradient(90deg, #6366f1, #06b6d4); -webkit-background-clip: text; }
+.hero-copy { opacity: 0; }
+.slide-box { transition: width 240ms ease-out, left 240ms ease-out; animation: slowEntry 1.4s ease-out both; }
+.glow-loop { animation: breatheGlow 2s ease-in-out infinite; }
+@keyframes slowEntry { from { height: 0; opacity: 0; } to { height: 240px; opacity: 1; } }
+@keyframes breatheGlow { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
 .blob { filter: blur(90px); transition: transform 1.2s ease-in; }
 .card { border-left: 4px solid #6366f1; border-radius: 16px; backdrop-filter: blur(12px); }
 .glass1 { backdrop-filter: blur(10px); }
@@ -103,12 +110,19 @@ const CLEAN_HTML = `<!DOCTYPE html>
 </body>
 </html>`;
 
-// 1. Brands count & --accent-ink presence
+// 1. Brands count, --accent-ink & 3-5 signature motions per brand
 const brands = cliEngine.loadBrands();
 assert.equal(brands.length, 12);
 assert.equal(dshPlugin.loadBrands().length, 12);
 for (const b of brands) {
   assert.ok(b.tokens.accentInk, `Missing accentInk in ${b.id}`);
+  const moves = b.motion.signatureMoves || [];
+  assert.ok(moves.length >= 3 && moves.length <= 5, `Expected 3-5 signatureMoves in ${b.id}`);
+  assert.ok(moves.some((m) => m.slot === 'hero'), `Missing hero move in ${b.id}`);
+  assert.ok(moves.some((m) => m.slot === 'scroll'), `Missing scroll move in ${b.id}`);
+  for (const mv of moves) {
+    assert.ok(mv.name && mv.trigger && mv.easing && mv.duration && mv.elements);
+  }
 }
 
 // 2. Word-boundary auto-matching parity (including substring trap regression tests)
@@ -132,6 +146,8 @@ const matchCases = [
   ['温柔治愈的手作甜品小店，可爱松弛', 'aesop-editorial', 'zh', 'persuade'],
   ['清冷高级感的性冷淡风独立首饰品牌', 'atelier-commerce', 'zh', 'persuade'],
   ['dreamy moonlight violet romantic fantasy character homepage', 'a24-cinema', 'en', 'experience'],
+  ['一家独立茶品牌官网，温柔治愈，东方美学', 'guoxue-atelier', 'zh', 'experience'],
+  ['AI开发者工具落地页，冷淡高级感', 'linear-obsidian', 'zh', 'persuade'],
 ];
 for (const [brief, expId, expLang, expMode] of matchCases) {
   const r1 = cliEngine.matchBrand(brief);
@@ -148,15 +164,26 @@ const dragonRes = cliEngine.matchBrand('银龙娘个人主页，紫罗兰与月�
 assert.notEqual(dragonRes.selected.id, 'swiss-editorial');
 assert.ok(dragonRes.matchedMoods.includes('浪漫') && dragonRes.matchedMoods.includes('梦幻'));
 assert.ok(cliEngine.renderMatchMd(dragonRes).includes('- **选择理由**：'));
-assert.equal(cliEngine.VISUAL_CHECKLIST.length, 4);
-assert.equal(dshPlugin.VISUAL_CHECKLIST.length, 4);
-assert.ok(cliEngine.renderVerifyMd({ available: false, reason: 'skip', visualChecklist: cliEngine.VISUAL_CHECKLIST }).includes('切脸'));
+
+const teaRes = cliEngine.matchBrand('一家独立茶品牌官网，温柔治愈，东方美学');
+assert.equal(teaRes.selected.id, 'guoxue-atelier');
+assert.ok(cliEngine.renderMatchMd(teaRes).includes('## 招牌动效清单'));
+assert.ok(cliEngine.renderMatchMd(teaRes).includes('水墨晕染渐显'));
+
+const devRes = cliEngine.matchBrand('AI开发者工具落地页，冷淡高级感');
+assert.equal(devRes.selected.id, 'linear-obsidian');
+assert.ok(cliEngine.renderMatchMd(devRes).includes('发丝线微光扫过'));
+
+assert.equal(cliEngine.VISUAL_CHECKLIST.length, 5);
+assert.equal(dshPlugin.VISUAL_CHECKLIST.length, 5);
+const vMd = cliEngine.renderVerifyMd({ available: false, reason: 'skip', visualChecklist: cliEngine.VISUAL_CHECKLIST });
+assert.ok(vMd.includes('切脸') && vMd.includes('减少动效'));
 
 for (const rel of ['package.json', 'plugin.json', '.claude-plugin/plugin.json', 'skills/brandcraft/references/brands.json']) {
   const parsed = JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
-  assert.equal(parsed.version, '1.2.0', `${rel} version mismatch`);
+  assert.equal(parsed.version, '1.3.0', `${rel} version mismatch`);
 }
-assert.ok(fs.readFileSync(path.join(ROOT, 'skills/brandcraft/SKILL.md'), 'utf8').includes('version: "1.2.0"'));
+assert.ok(fs.readFileSync(path.join(ROOT, 'skills/brandcraft/SKILL.md'), 'utf8').includes('version: "1.3.0"'));
 
 // 3. Audit parity across 36 rules, React TSX, Vue SFC, and 12 scaffolds
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'brandcraft-test-'));
@@ -170,16 +197,21 @@ try {
   const s2 = dshPlugin.auditTarget(slopFile);
   assert.equal(s1.verdict, 'FAIL');
   assert.equal(s2.verdict, 'FAIL');
-  assert.equal(s1.rulesChecked, 36);
+  assert.equal(s1.rulesChecked, 41);
+  assert.equal(s2.rulesChecked, 41);
   assert.equal(s1.score, 0);
   assert.equal(s1.score, s2.score);
   const codes = new Set(s1.findings.map((f) => f.code));
+  const codesDsh = new Set(s2.findings.map((f) => f.code));
   for (const code of [
     'F01_PURPLE_SLOP_GRADIENT', 'F02_EMOJI_UI_ICON', 'F03_TRANSITION_ALL', 'F04_OVERFLOW_HIDDEN_OR_100VW',
-    'F14_BROKEN_LOCAL_ASSET_OR_HIDDEN_CONTENT', 'R03_THREE_COLUMN_ICON_CARD_GRID', 'R04_SPLIT_HERO_KPI_STRIP',
-    'R13_BOUNCY_OR_SLOPPY_MOTION', 'P07_RENDER_BLOCKING_WEB_FONT',
+    'F14_BROKEN_LOCAL_ASSET_OR_HIDDEN_CONTENT', 'F15_INITIAL_HIDDEN_COPY', 'F16_LAYOUT_THRASHING_ANIMATION',
+    'F17_EXTERNAL_MOTION_LIBRARY', 'R03_THREE_COLUMN_ICON_CARD_GRID', 'R04_SPLIT_HERO_KPI_STRIP',
+    'R13_BOUNCY_OR_SLOPPY_MOTION', 'R16_EXCESSIVE_ENTRANCE_DURATION', 'R17_INFINITE_ATTENTION_ANIMATION',
+    'P07_RENDER_BLOCKING_WEB_FONT',
   ]) {
-    assert.ok(codes.has(code), `Expected ${code} in ${[...codes]}`);
+    assert.ok(codes.has(code), `CLI missed ${code} in ${[...codes]}`);
+    assert.ok(codesDsh.has(code), `DSH missed ${code} in ${[...codesDsh]}`);
   }
 
   const c1 = cliEngine.auditTarget(cleanFile);
@@ -188,15 +220,42 @@ try {
   assert.equal(c1.score, 100);
   assert.equal(c2.score, 100);
 
-  // Scaffolds across HTML, React TSX, and Vue SFC
+  // Shorthand decimal (.5s) + Tailwind duration-[900ms] must NOT false-positive, while arbitrary durations + adversarial traps MUST fire identically in CLI & DSH
+  const edgeOkFile = path.join(tmpDir, 'edge_ok.html');
+  fs.writeFileSync(edgeOkFile, CLEAN_HTML.replace('a { color: var(--accent);', '@keyframes s { from { opacity: 0.9; transform: translateY(8px); } to { opacity: 1; transform: none; } }\n.x { animation: s .5s cubic-bezier(0.22, 1, 0.36, 1) both; }\n.y { animation-name: s; animation-duration: .35s; }\na { color: var(--accent);').replace('<h1>', '<h1 class="duration-[900ms]">'));
+  assert.equal(cliEngine.auditTarget(edgeOkFile).score, 100);
+  assert.equal(dshPlugin.auditTarget(edgeOkFile).score, 100);
+
+  const advTsx = path.join(tmpDir, 'adv_motion.tsx');
+  fs.writeFileSync(advTsx, `import Lenis from '@studio-freight/lenis';\nexport default function M() { return <section className="duration-[1500ms] duration-[1.2s] transition-[width] animate-pulse"><h1 style={{ opacity: 0 }}>Bad</h1><div className="opacity-0"><p>Hidden</p></div></section>; }\n`);
+  const advCli = new Set(cliEngine.auditTarget(advTsx).findings.map((f) => f.code));
+  const advDsh = new Set(dshPlugin.auditTarget(advTsx).findings.map((f) => f.code));
+  for (const code of ['F05_NO_REDUCED_MOTION', 'F15_INITIAL_HIDDEN_COPY', 'F16_LAYOUT_THRASHING_ANIMATION', 'F17_EXTERNAL_MOTION_LIBRARY', 'R16_EXCESSIVE_ENTRANCE_DURATION', 'R17_INFINITE_ATTENTION_ANIMATION']) {
+    assert.ok(advCli.has(code), `CLI adversarial missed ${code}: ${[...advCli]}`);
+    assert.ok(advDsh.has(code), `DSH adversarial missed ${code}: ${[...advDsh]}`);
+  }
+  const singleH1 = path.join(tmpDir, 'single_h1.html');
+  fs.writeFileSync(singleH1, CLEAN_HTML.replace('<h1>', '<h1 style="opacity: 0">'));
+  assert.deepEqual(cliEngine.auditTarget(singleH1).findings.map((f) => f.code), ['F15_INITIAL_HIDDEN_COPY']);
+  assert.deepEqual(dshPlugin.auditTarget(singleH1).findings.map((f) => f.code), ['F15_INITIAL_HIDDEN_COPY']);
+
+  // Scaffolds across HTML, React TSX, and Vue SFC + Tea acceptance scaffold
   for (const [fw, ext] of [['html', '.html'], ['react', '.tsx'], ['vue', '.vue']]) {
     const scf = cliEngine.buildScaffoldHtml('极简 AI 开发者暗黑官网', { framework: fw });
+    assert.equal(scf.signatureMoves.length, 2);
+    assert.ok(scf.html.includes('data-bc-motion-hero=') && scf.html.includes('data-bc-motion-scroll='));
     const p = path.join(tmpDir, `scaffold_${fw}${ext}`);
     fs.writeFileSync(p, scf.html, 'utf8');
     const aud = cliEngine.auditTarget(p);
     assert.equal(aud.verdict, 'PASS', `${fw} failed: ${JSON.stringify(aud.findings)}`);
     assert.equal(aud.score, 100);
   }
+  const teaScf = dshPlugin.buildScaffoldHtml('一家独立茶品牌官网，温柔治愈，东方美学', { framework: 'html' });
+  assert.equal(teaScf.brand, 'guoxue-atelier');
+  assert.ok(teaScf.html.includes('data-bc-motion-hero="ink-wash-reveal"') && teaScf.html.includes('data-bc-motion-scroll="rice-paper-float"'));
+  const teaPath = path.join(tmpDir, 'tea_starter.html');
+  fs.writeFileSync(teaPath, teaScf.html, 'utf8');
+  assert.equal(cliEngine.auditTarget(teaPath).score, 100);
 
   // React + Tailwind v4 project redesign test
   const reactDir = path.join(tmpDir, 'react-app');
@@ -242,4 +301,4 @@ assert.equal(typeof effectCleanup, 'function');
 effectCleanup();
 assert.equal(disposedCount, 2);
 
-console.log('ALL NODE & DSH BRANDCRAFT v1.2.0 TESTS PASSED (4/4 test suites: mood matching + reasons, 36 rules, React/Vue/Tailwind, checklist & 3 examples verified).');
+console.log('ALL NODE & DSH BRANDCRAFT v1.3.0 TESTS PASSED (4/4 test suites: 48 signature motions, mood+domain routing, 41 rules, React/Vue/Tailwind, 5-item checklist & 3 examples verified).');

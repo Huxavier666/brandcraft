@@ -184,6 +184,12 @@
       height: 100%;
       object-fit: cover;
       object-position: 64% 52%;
+      animation: bcInkPush 760ms var(--ease-craft) both;
+    }
+
+    @keyframes bcInkPush {
+      from { transform: scale(1.035); opacity: 0.92; }
+      to { transform: scale(1); opacity: 1; }
     }
 
     /* Gentle directional readability feather only on the far-left edge on narrow screens */
@@ -200,6 +206,19 @@
       width: 100%;
       padding-top: 76px;
       padding-bottom: 40px;
+      animation: bcInkSettle 760ms var(--ease-craft) both;
+    }
+
+    @keyframes bcInkSettle {
+      from { transform: translate3d(0, 14px, 0); opacity: 0.92; }
+      to { transform: translate3d(0, 0, 0); opacity: 1; }
+    }
+
+    .bc-scroll-motion { opacity: 1; }
+    .bc-scroll-motion.is-inview { animation: bcRiceFloat 640ms var(--ease-craft) both; }
+    @keyframes bcRiceFloat {
+      from { transform: translate3d(0, 18px, 0); opacity: 0.88; }
+      to { transform: translate3d(0, 0, 0); opacity: 1; }
     }
 
     .hero-frame {
@@ -235,6 +254,12 @@
       margin-top: 10px;
       line-height: 1.4;
       user-select: none;
+      animation: bcSealSettle 380ms var(--ease-craft) 180ms both;
+    }
+
+    @keyframes bcSealSettle {
+      from { transform: scale(1.06) translate3d(0, -3px, 0); opacity: 0.82; }
+      to { transform: scale(1) translate3d(0, 0, 0); opacity: 1; }
     }
 
     .hero-lead {
@@ -687,7 +712,7 @@
       </div>
     </section>
 
-    <section class="chapter" id="craft" aria-labelledby="craft-heading">
+    <section class="chapter bc-scroll-motion" id="craft" data-bc-motion-scroll="rice-paper-float" aria-labelledby="craft-heading">
       <div class="container chapter-grid">
         <div class="chapter-copy">
           <h2 class="section-heading" id="craft-heading">不急于出香，只等火功落定</h2>
@@ -728,7 +753,7 @@
       </div>
     </section>
 
-    <section class="catalog-band" id="catalog" aria-labelledby="catalog-heading">
+    <section class="catalog-band bc-scroll-motion" id="catalog" data-bc-motion-scroll="rice-paper-float" aria-labelledby="catalog-heading">
       <div class="container">
         <div class="catalog-head">
           <h2 class="section-heading" id="catalog-heading">今春三款，按山场分坛</h2>
@@ -778,7 +803,7 @@
       </div>
     </section>
 
-    <section class="visit-band" id="visit" aria-labelledby="visit-heading">
+    <section class="visit-band bc-scroll-motion" id="visit" data-bc-motion-scroll="rice-paper-float" aria-labelledby="visit-heading">
       <div class="container visit-grid">
         <div>
           <h2 class="section-heading" id="visit-heading">满觉陇茶室，只设四席</h2>
@@ -837,6 +862,18 @@
     const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 24);
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
+
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-inview');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      document.querySelectorAll('.bc-scroll-motion').forEach((el) => io.observe(el));
+    }
 
     const stages = {
       first: { temp: '96°C', time: '8 秒', ratio: '7g / 110ml', note: '沸水沿盖碗壁缓注，快出茶汤，先闻杯盖上的清冽山场花香与淡淡炭焙甜意。' },

@@ -1,9 +1,9 @@
-# BrandCraft Anti-Slop Craft Manifesto
+# BrandCraft Anti-Slop Craft Manifesto (v1.3.0)
 
 Why do 95% of AI-generated websites look cheap and unmistakably machine-made?
-Because LLMs regress to the **statistical average** of generic SaaS templates: default indigo-purple gradients, rounded cards nested inside cards, eyebrow tags above every heading, 50/50 split hero + 3-column icon grid + fake metrics, and hollow buzzword copy.
+Because LLMs regress to the **statistical average** of generic SaaS templates: default indigo-purple gradients, rounded cards nested inside cards, eyebrow tags above every heading, 50/50 split hero + 3-column icon grid + fake metrics, sluggish or strobing amateur animations, and hollow buzzword copy.
 
-World-class brands (**Apple, Linear, Stripe, Aesop, Teenage Engineering, DJI, Pentagram, Vercel, A24, To Summer**) do the exact opposite: **radical restraint, unmistakable architectural point of view, calibrated typography, real visual craft, and zero decorative noise.**
+World-class brands (**Apple, Linear, Stripe, Aesop, Teenage Engineering, DJI, Pentagram, Vercel, A24, To Summer**) do the exact opposite: **radical restraint, unmistakable architectural point of view, calibrated typography, disciplined brand-matched motion choreography, real visual craft, and zero decorative noise.**
 
 ---
 
@@ -20,9 +20,21 @@ Never force every brief into a marketing landing page. Pick the right mode immed
 
 ---
 
-## 2. The 14 Non-Negotiable Floor Rules (`F01`–`F14`, Zero Tolerance)
+## 2. Motion Choreography Iron Laws（动效层铁律）
 
-Every page built or redesigned with BrandCraft must pass **all 14 Floor rules** (enforced mechanically by `sloplint`):
+Great motion feels engineered and effortless — never gimmicky, never distracting, and never fragile. Every BrandCraft page MUST obey these **5 Motion Iron Laws** (all enforced mechanically by `sloplint` `41-rule` audit):
+
+1. **Always Honor `prefers-reduced-motion` (`F05`)**: Every page containing transitions, `@keyframes`, or JS animations MUST declare `@media (prefers-reduced-motion: reduce)` (and guard JS animations with `window.matchMedia('(prefers-reduced-motion: reduce)').matches`) so users who prefer stillness see the complete layout instantly.
+2. **Headings & Body Visible At Rest (`F15`)**: Never hide `h1`–`h6`, `p`, `<main>`, or content reveal sections at initial `opacity: 0` waiting for JavaScript to rescue them. Keep copy visible at rest (`opacity: 1`), using subtle `transform` settling or progressive enhancement so slow devices, bots, screenshots, and reduced-motion viewers never hit a blank screen.
+3. **GPU-Composited Properties Only (`F16`)**: Animate ONLY `transform` and `opacity` (plus lightweight color/border cues on hover). Strictly forbid animating or transitioning layout-reflow properties (`width`, `height`, `top`, `left`, `right`, `bottom`, `margin`, `padding`) in `@keyframes` or `transition`.
+4. **Zero External Motion Libraries (`F17`)**: Implement all signature choreography in **pure CSS + vanilla JS** (`IntersectionObserver`, `requestAnimationFrame`). Never pull in GSAP, ScrollTrigger, Framer Motion, AOS, Anime.js, Lottie, ScrollReveal, Lenis, or Animate.css.
+5. **Single-Element Entrance <= `900ms` (`R16`) & Zero Infinite Attention-Grabbing Loops (`R17`)**: Keep every single-element entrance animation crisp at `<= 900ms` (UI hover transitions `140ms–280ms`), and ban infinite attention-stealing animations (breathing glows, full-screen strobes, `animate-pulse`, `animate-ping`, `animate-bounce`, permanent floating loops).
+
+---
+
+## 3. The 17 Non-Negotiable Floor Rules (`F01`–`F17`, Zero Tolerance)
+
+Every page built or redesigned with BrandCraft must pass **all 17 Floor rules** (enforced mechanically by `sloplint`):
 
 1. **`F01` No Purple/Indigo AI Gradients** — Never default to `#6366f1` / `#4f46e5` / `#8b5cf6` / `from-indigo-500` paired with purple/blue/pink gradients or neon purple shadows.
 2. **`F02` No Emoji as UI Icons** — Never put ✨ 🚀 ⚡ 🧠 🔥 💡 🎯 inside headings, buttons, nav items, or feature bullets. Use clean `1.5px` stroke bespoke inline SVGs or pure typography.
@@ -38,10 +50,13 @@ Every page built or redesigned with BrandCraft must pass **all 14 Floor rules** 
 12. **`F12` CJK Typography Protection** — On Chinese pages, never apply harsh Latin negative letter-spacing (`<= -0.04em` / `tracking-tighter`) to Chinese text and never crush Chinese body line-height below `1.5`.
 13. **`F13` All Tokens in `:root` / `@theme`** — Centralize palette colors (including `--accent-ink` for guaranteed `>= 4.5:1` button contrast), fonts, and radii in `:root` or Tailwind `@theme`.
 14. **`F14` Verified Local Assets & Visible At Rest** — Every relative image/video/SVG file referenced in code MUST exist on disk (zero broken 404 images), and primary above-the-fold headings/content must render visibly at rest (never stuck at inline `opacity: 0`).
+15. **`F15` Zero Initial `opacity: 0` Hidden Copy** — Never hide headings (`h1–h6`), paragraphs (`p`), `<main>`, or reveal blocks at CSS `opacity: 0` / Tailwind `opacity-0` waiting for JS scroll observers to make them visible.
+16. **`F16` Zero Layout-Thrashing Animations** — Never animate or transition `width`, `height`, `top`, `left`, `right`, `bottom`, `margin`, or `padding` in `@keyframes` or `transition`. Use GPU-composited `transform` (`translate3d` / `scaleX` / `scaleY`) and `opacity`.
+17. **`F17` Zero External Motion Libraries** — Never import or link GSAP, Framer Motion, AOS, Anime.js, Lottie, ScrollReveal, Lenis, or Animate.css. Keep all brand choreography 100% pure CSS + vanilla JS.
 
 ---
 
-## 3. Breaking the 15 AI Reflexes (`R01`–`R15`) & 7 Finish Gates (`P01`–`P07`)
+## 4. Breaking the 17 AI Reflexes (`R01`–`R17`) & 7 Finish Gates (`P01`–`P07`)
 
 | Rule | AI Reflex (Don't) | Master Craft Alternative (Do) |
 |---|---|---|
@@ -60,11 +75,13 @@ Every page built or redesigned with BrandCraft must pass **all 14 Floor rules** 
 | `R13` | Bouncy `animate-bounce`, overshoot springs, `ease-in`, or sluggish `800ms+` hovers | Brisk ease-out (`cubic-bezier(0.22, 1, 0.36, 1)`, `140ms–260ms`). |
 | `R14` | Repeating `Learn more →` glued character arrows | Clean verb-noun labels (`查看茶单`, `Explore specs`) or subtle `1.5px` SVG icon. |
 | `R15` | Excessive `backdrop-filter: blur` glassmorphism (`4+` blocks) | At most 1 subtle translucent sticky header; solid surfaces elsewhere. |
+| `R16` | Sluggish single-element entrance animations `> 900ms` (`1.2s`, `2s`, `duration-1000`) | Keep every single-element entrance crisp and decisive within `220ms–860ms` (`<= 900ms`). |
+| `R17` | Infinite attention-grabbing loops (`infinite` breathing glow, strobing flash, `animate-pulse`, `animate-ping`) | Trigger motion once on load, scroll, hover, or real data updates — let the page rest calmly afterwards. |
 | `P01–P07` | Missing `lang`/`viewport`, missing CJK fallback, unaligned numbers, `4+` font families, scattered hex colors, missing responsive breakpoints, or **render-blocking Google Fonts `<link>`** | Complete HTML meta, Windows+macOS CJK stacks, `tabular-nums`, token discipline, `@media` responsiveness, and non-blocking `media="print" onload="this.media='all'"` font loading. |
 
 ---
 
-## 4. Two-Stage Verification Gate (Code + Real Pixels)
+## 5. Two-Stage Verification Gate (41-Rule Code Audit + Real Pixels + 5-Item Visual Checklist)
 
-1. **Deterministic Static Audit (`audit --strict`)**: Must reach **Score >= 95 (`Grade S`, `PASS`)** with **`0` `FLOOR` violations**.
-2. **Live Browser Geometry & Contrast Audit (`verify`)**: Whenever a local browser/Playwright is available, run `brandcraft.py verify <target> --out-dir <shots>` to verify **zero console errors, zero broken images, zero horizontal overflow at `1440×900` & `390×844`, single-line desktop nav, and real computed WCAG AA text/button contrast**, then visually inspect the captured screenshots.
+1. **Deterministic Static Audit (`audit --strict`)**: Must reach **Score >= 95 (`Grade S`, `PASS`)** with **`0` `FLOOR` violations** across all **41 rules** (`17 Floor + 17 Reflex + 7 Finish`).
+2. **Live Browser Geometry, Contrast & Reduced-Motion Audit (`verify`)**: Whenever a local browser/Playwright is available, run `brandcraft.py verify <target> --out-dir <shots>` to verify **zero console errors, zero broken images, zero horizontal overflow at `1440×900` & `390×844`, single-line desktop nav, real computed WCAG AA text/button contrast, and full visibility under `prefers-reduced-motion: reduce`**, then visually inspect screenshots against the 5-item visual checklist (including motion restraint & reduced-motion legibility).

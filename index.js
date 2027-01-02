@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * BrandCraft v1.2.0 — Universal Anti-AI-Slop Web Design Plugin
+ * BrandCraft v1.3.0 — Universal Anti-AI-Slop Web Design Plugin
  * DeepSeek Harness (DSH 0.2 / 0.3 / 0.4) Cordis Plugin Entry + CommonJS Library API
  * Zero third-party dependencies.
  */
@@ -60,7 +60,18 @@ const VISUAL_CHECKLIST = [
   '标题遮挡检查：确认首屏与章节大标题落在干净留白或柔光渐隐区，未遮挡人物五官或核心视觉主体。',
   '配色与主题一致性：确认实际渲染的明暗基调、强调色与锁定品牌及用户情绪主题一致，无违和跳色。',
   '导航可读性检查：确认顶栏导航在背景图或深浅底色上对比度充足、单行不挤压、所有链接清晰可读可点。',
+  '动效克制与减少动效可读性：确认页面动效克制高级、不抢戏、不遮挡正文阅读，且在 prefers-reduced-motion: reduce 减少动效模式下页面内容完整可读。',
 ];
+const EXTERNAL_MOTION_LIB_RE = /(?:<(?:script|link)\b[^>]*(?:src|href)\s*=\s*["'][^"']*(?:gsap|scrolltrigger|framer-motion|anime(?:\.min)?\.js|animejs|scrollreveal|lottie(?:-web|-player)?|animate\.css|locomotive-scroll|lenis|wow(?:\.min)?\.js|\/aos(?:@[\d.]+)?\/|(?:\/|^)aos(?:\.min)?\.(?:js|css)\b)[^"']*["']|(?:import\s+[^;\n]*\bfrom\s+|require\s*\(\s*|@import\s+(?:url\s*\(\s*)?)["'](?:gsap(?:\/[^"']*)?|framer-motion(?:\/[^"']*)?|motion\/react|animejs(?:\/[^"']*)?|aos(?:\/[^"']*)?|scrollreveal|lottie-web|animate\.css|(?:@studio-freight\/)?lenis|locomotive-scroll)["'])/gi;
+const LAYOUT_PROP_RE = /(?<![a-z-])(?:width|height|min-width|max-width|min-height|max-height|top|left|right|bottom|margin(?:-(?:top|right|bottom|left))?|padding(?:-(?:top|right|bottom|left))?)(?=[\s,;:)]|$)/i;
+const KEYFRAME_LAYOUT_PROP_RE = /(?<![a-z-])(?:width|height|min-width|max-width|min-height|max-height|top|left|right|bottom|margin(?:-(?:top|right|bottom|left))?|padding(?:-(?:top|right|bottom|left))?)\s*:/i;
+const HIDDEN_COPY_SEL_RE = /(?:^|[\s,>+~])(?:h[1-6]|p|main|article|section|\.[a-z0-9_-]*(?:hero|title|heading|lead|copy|text|reveal|fade|animat|slide|rise|scroll|card|block|item|aos)[a-z0-9_-]*)(?=[\s,.:#[>+~]|$)/i;
+const TIME_TOKEN_RE = /(?<![\w.-])((?:\d+(?:\.\d+)?|\.\d+))(ms|s)\b/gi;
+const TIME_TOKEN_SINGLE_RE = new RegExp(TIME_TOKEN_RE.source, 'i');
+const TAILWIND_EXCESSIVE_DUR_RE = /\bduration-(?:(?:1000|1200|1500|2000|3000)\b|\[(?:(?:90[1-9]|9[1-9]\d|[1-9]\d{3,})ms|(?:0?\.9(?:[1-9]\d*|0+[1-9]\d*)|[1-9]\d*(?:\.\d+)?)s)\](?![\w-]))/g;
+const TAILWIND_LAYOUT_TRANSITION_RE = /\btransition-\[[^\]"']*(?<![a-z-])(?:width|height|min-width|max-width|min-height|max-height|top|left|right|bottom|margin(?:-(?:top|right|bottom|left))?|padding(?:-(?:top|right|bottom|left))?)(?![a-z-])[^\]"']*\]/gi;
+const WAAPI_LAYOUT_RE = /\.\s*animate\s*\(\s*\[[^\]]*?(?<![a-zA-Z0-9_-])(?:width|height|minWidth|maxWidth|minHeight|maxHeight|top|left|right|bottom|margin(?:Top|Right|Bottom|Left)?|padding(?:Top|Right|Bottom|Left)?)\s*:/gs;
+const WAAPI_INFINITE_RE = /\.\s*animate\s*\([^;]*\biterations\s*:\s*Infinity\b/gs;
 
 const TEXT_OUTPUT = (result) => {
   if (typeof result === 'string') return result;
@@ -115,7 +126,7 @@ function inferMode(brief) {
   ];
   if (readKeys.some((k) => hasKeyword(low, raw, k))) return 'read';
   const expKeys = [
-    '电影', '影视', '摄影集', '摄影画廊', '独立游戏', '游戏', '画廊', '展览', '艺术展', '国风', '新中式', '春茶', '茶室', '博物馆', '非遗',
+    '电影', '影视', '摄影集', '摄影画廊', '独立游戏', '游戏', '画廊', '展览', '艺术展', '国风', '新中式', '东方美学', '茶品牌', '春茶', '茶室', '博物馆', '非遗',
     '浪漫', '梦幻', '月光', '夜色', '紫罗兰', '星空', '故事感', '世界观', '设定集', '角色主页', '龙娘', '二次元', '虚拟主播', 'vtuber',
     'cinema', 'film', 'indie game', 'photography', 'gallery', 'exhibition', 'museum', 'heritage', 'oriental', 'synthesizer',
     'romantic', 'dreamy', 'ethereal', 'moonlight', 'violet', 'fantasy', 'cinematic',
@@ -427,6 +438,59 @@ function extractVisibleText(text, ext) {
   return chunks;
 }
 
+function extractAtBlocks(css, headerRe) {
+  const blocks = [];
+  const parts = [];
+  let pos = 0;
+  const n = css.length;
+  const re = new RegExp(headerRe.source, headerRe.flags.includes('g') ? headerRe.flags : `${headerRe.flags}g`);
+  let m;
+  while ((m = re.exec(css)) !== null) {
+    if (m.index < pos) continue;
+    const braceOpen = css.indexOf('{', m.index + m[0].length - 1);
+    if (braceOpen === -1) continue;
+    let depth = 0;
+    let idx = braceOpen;
+    while (idx < n) {
+      if (css[idx] === '{') depth++;
+      else if (css[idx] === '}') {
+        depth--;
+        if (depth === 0) { idx++; break; }
+      }
+      idx++;
+    }
+    parts.push(css.slice(pos, m.index));
+    const blockText = css.slice(m.index, idx);
+    blocks.push([lineOf(css, m.index), blockText]);
+    parts.push('\n'.repeat((blockText.match(/\n/g) || []).length));
+    pos = idx;
+  }
+  parts.push(css.slice(pos));
+  return [blocks, parts.join('')];
+}
+
+function durationToMs(val, unit) {
+  const num = Number(val);
+  return unit.toLowerCase() === 'ms' ? num : num * 1000;
+}
+
+function splitTopLevelCommas(text) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '(') depth++;
+    else if (ch === ')' && depth > 0) depth--;
+    else if (ch === ',' && depth === 0) {
+      parts.push(text.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(text.slice(start));
+  return parts;
+}
+
 function extractCssSegments(text, ext) {
   if (ext === '.css' || ext === '.scss') return [[1, text]];
   const segs = [];
@@ -604,6 +668,18 @@ function auditTarget(targetPath) {
     for (const m of cleaned.matchAll(PLACEHOLDER_IMG_RE)) {
       add('FLOOR', 'F11_BROKEN_PLACEHOLDER_IMAGE', rel, lineOf(cleaned, m.index), '检测到占位图、空 src、疑似编造的外链图或本机绝对路径。', '改用相对路径真图、生图资产或精致内联 SVG。', m[0]);
     }
+    for (const m of cleaned.matchAll(EXTERNAL_MOTION_LIB_RE)) {
+      add('FLOOR', 'F17_EXTERNAL_MOTION_LIBRARY', rel, lineOf(cleaned, m.index), '检测到外部第三方动效库引用（如 GSAP / Framer Motion / AOS / Anime.js / Lottie / Animate.css）。', '移除外部动效库，改用零依赖纯 CSS 与原生 JS 实现品牌招牌动效。', m[0].slice(0, 100));
+    }
+    if (/\.\s*animate\s*\(/.test(cleaned)) {
+      hasAnimations = true;
+      for (const m of cleaned.matchAll(WAAPI_LAYOUT_RE)) {
+        add('FLOOR', 'F16_LAYOUT_THRASHING_ANIMATION', rel, lineOf(cleaned, m.index), '检测到原生 JS `element.animate()` 动画了触发布局重排的属性。', '仅对 `transform` 和 `opacity` 做动画。', m[0].slice(0, 100));
+      }
+      for (const m of cleaned.matchAll(WAAPI_INFINITE_RE)) {
+        add('REFLEX', 'R17_INFINITE_ATTENTION_ANIMATION', rel, lineOf(cleaned, m.index), '检测到原生 JS `element.animate()` 使用 `iterations: Infinity` 无限循环动画。', '改为有限次或单次克制触发的品牌动效。', m[0].slice(0, 100), waivers.has('R17'));
+      }
+    }
 
     for (const [baseLine, css] of extractCssSegments(cleaned, ext)) {
       hasAnyCss = true;
@@ -611,9 +687,57 @@ function auditTarget(targetPath) {
       if (isSingleComponent && /var\(\s*--[a-z0-9-]+/i.test(css)) hasDesignTokens = true;
       if (/prefers-reduced-motion/i.test(css)) hasReducedMotion = true;
       if (/:focus-visible/i.test(css)) hasFocusVisible = true;
-      if (/(?:@keyframes|animation\s*:|transition\s*:)/i.test(css)) hasAnimations = true;
+      if (/(?:@keyframes|animation(?:-name)?\s*:|transition(?:-property)?\s*:)/i.test(css)) hasAnimations = true;
       if (/@media\s*\([^)]*(?:max-width|min-width)/i.test(css)) hasMediaQuery = true;
       if (/tabular-nums/i.test(css)) hasTabularNums = true;
+
+      const [kfBlocks, cssNoKf] = extractAtBlocks(css, /@(?:-webkit-)?keyframes\b[^{]*\{/gi);
+      const [, cssNoRm] = extractAtBlocks(css, /@media\b[^{]*prefers-reduced-motion[^{]*\{/gi);
+      const [, cssPlainRules] = extractAtBlocks(cssNoKf, /@media\b[^{]*prefers-reduced-motion[^{]*\{/gi);
+
+      for (const mt of cssNoRm.matchAll(/transition(?:-property)?\s*:\s*([^;}{]+)/gi)) {
+        if (LAYOUT_PROP_RE.test(mt[1])) {
+          add('FLOOR', 'F16_LAYOUT_THRASHING_ANIMATION', rel, baseLine + lineOf(cssNoRm, mt.index) - 1, `在 \`transition\` 中对布局属性做动画，易触发整页重排：\`${mt[1].trim().slice(0, 60)}\`。`, '仅对 `transform` 和 `opacity` 做动画。', mt[0].slice(0, 100));
+        }
+      }
+      for (const [kfLine, kfTxt] of kfBlocks) {
+        const mkl = kfTxt.match(KEYFRAME_LAYOUT_PROP_RE);
+        if (mkl) add('FLOOR', 'F16_LAYOUT_THRASHING_ANIMATION', rel, baseLine + kfLine + lineOf(kfTxt, mkl.index) - 2, `\`@keyframes\` 中动画了布局属性 \`${mkl[0].trim()}\`。`, '改为仅用 `transform` 和 `opacity`。', mkl[0]);
+      }
+      for (const mr of cssPlainRules.matchAll(/([^{}@;]+)\{([^{}]+)\}/g)) {
+        const selRaw = mr[1].trim();
+        if (!/\bopacity\s*:\s*0(?:\.0+)?\s*(?:;|!important|$)/i.test(mr[2])) continue;
+        for (const selPart of selRaw.split(',')) {
+          const sp = selPart.trim();
+          const spl = sp.toLowerCase();
+          if (!sp || ['::before', '::after', ':before', ':after', '[hidden]', '.sr-only', '.visually-hidden', '.is-hidden', '.hidden', '.tooltip', '.modal', '.toast', '.dropdown', '.popover', ':hover', ':focus'].some((sk) => spl.includes(sk))) continue;
+          if (HIDDEN_COPY_SEL_RE.test(sp)) {
+            add('FLOOR', 'F15_INITIAL_HIDDEN_COPY', rel, baseLine + lineOf(cssPlainRules, mr.index) - 1, `选择器 \`${sp}\` 将标题/正文初始写死为 \`opacity: 0\`，等 JS 救活会在降级时空白。`, '保持标题与正文初始态可见，改用轻量 `transform` 入场。', `${sp} { opacity: 0 }`);
+            break;
+          }
+        }
+      }
+      for (const ma of cssNoRm.matchAll(/animation\s*:\s*([^;}{]+)/gi)) {
+        for (const seg of splitTopLevelCommas(ma[1])) {
+          if (/\binfinite\b/i.test(seg)) continue;
+          const tm = seg.match(TIME_TOKEN_SINGLE_RE);
+          if (tm && durationToMs(tm[1], tm[2]) > 900) {
+            add('REFLEX', 'R16_EXCESSIVE_ENTRANCE_DURATION', rel, baseLine + lineOf(cssNoRm, ma.index) - 1, `单元素入场动画时长 \`${tm[0]}\` 超过 \`900ms\` 上限。`, '将单元素入场时长控制在 `<= 900ms`。', ma[0].slice(0, 100), waivers.has('R16'));
+            break;
+          }
+        }
+      }
+      for (const md of cssNoRm.matchAll(/animation-duration\s*:\s*([^;}{]+)/gi)) {
+        for (const tm of md[1].matchAll(TIME_TOKEN_RE)) {
+          if (durationToMs(tm[1], tm[2]) > 900) {
+            add('REFLEX', 'R16_EXCESSIVE_ENTRANCE_DURATION', rel, baseLine + lineOf(cssNoRm, md.index) - 1, `\`animation-duration\` 时长 \`${tm[0]}\` 超过 \`900ms\` 上限。`, '将单元素入场时长控制在 `<= 900ms`。', md[0].slice(0, 100), waivers.has('R16'));
+            break;
+          }
+        }
+      }
+      for (const mi of cssNoRm.matchAll(/(?:animation\s*:[^;}{]*\binfinite\b|animation-iteration-count\s*:[^;}{]*\binfinite\b)/gi)) {
+        add('REFLEX', 'R17_INFINITE_ATTENTION_ANIMATION', rel, baseLine + lineOf(cssNoRm, mi.index) - 1, '检测到无限循环动画（`infinite` 呼吸光晕/闪烁），持续抢夺视觉注意力。', '改为入场/滚动/交互的单次触发动效。', mi[0].slice(0, 100), waivers.has('R17'));
+      }
 
       for (const fm of css.matchAll(/(?:font-family|--font[a-z0-9-]*)\s*:\s*([^;}{]+)/gi)) {
         const val = fm[1].trim().toLowerCase();
@@ -663,6 +787,13 @@ function auditTarget(targetPath) {
       for (const m of cleaned.matchAll(/\bbg-clip-text\b/g)) add('REFLEX', 'R06_GRADIENT_TEXT_CLIP', rel, lineOf(cleaned, m.index), '使用了 Tailwind `bg-clip-text` 渐变文字。', '改用高对比实色文字。', m[0], waivers.has('R06'));
       for (const m of cleaned.matchAll(/\b(?:blur-3xl|blur-\[(?:[6-9]\d|[1-9]\d{2,})px\])/g)) add('REFLEX', 'R07_NEON_BLUR_BLOB', rel, lineOf(cleaned, m.index), '检测到 Tailwind `blur-3xl` 模糊光斑。', '删掉模糊光斑。', m[0], waivers.has('R07'));
       for (const m of cleaned.matchAll(/\banimate-bounce\b/g)) add('REFLEX', 'R13_BOUNCY_OR_SLOPPY_MOTION', rel, lineOf(cleaned, m.index), '检测到 Tailwind `animate-bounce` 弹跳动画。', '删除弹跳动画。', m[0], waivers.has('R13'));
+      if (/\b(?:transition-(?:transform|opacity|colors|shadow|\[[^\]]+\])|animate-(?:spin|ping|pulse|bounce|\[[^\]]+\]))\b/.test(cleaned)) hasAnimations = true;
+      for (const m of cleaned.matchAll(/\b(?:animate-pulse|animate-ping)\b/g)) add('REFLEX', 'R17_INFINITE_ATTENTION_ANIMATION', rel, lineOf(cleaned, m.index), `检测到 Tailwind \`${m[0]}\` 无限循环闪烁/脉冲动画。`, '改为单次克制触发的品牌动效。', m[0], waivers.has('R17'));
+      for (const m of cleaned.matchAll(TAILWIND_LAYOUT_TRANSITION_RE)) add('FLOOR', 'F16_LAYOUT_THRASHING_ANIMATION', rel, lineOf(cleaned, m.index), `检测到 Tailwind 布局属性过渡类 \`${m[0]}\`。`, '改用 `transition-transform` 或 `transition-opacity`。', m[0]);
+      for (const m of cleaned.matchAll(TAILWIND_EXCESSIVE_DUR_RE)) add('REFLEX', 'R16_EXCESSIVE_ENTRANCE_DURATION', rel, lineOf(cleaned, m.index), `检测到过长的 Tailwind 动画时长类 \`${m[0]}\`（超过 900ms）。`, '将动效时长控制在 900ms 以内。', m[0], waivers.has('R16'));
+      for (const m of cleaned.matchAll(/<(?:h[1-6]|p|main|section|article)\b[^>]*(?:class|className|:class)=\s*["'][^"']*(?<![a-z0-9:-])opacity-0\b/gi)) add('FLOOR', 'F15_INITIAL_HIDDEN_COPY', rel, lineOf(cleaned, m.index), '标题/正文初始挂了 Tailwind `opacity-0`，等 JS 救活会在降级时空白。', '移除初始 `opacity-0`。', m[0].slice(0, 100));
+      for (const m of cleaned.matchAll(/<div\b[^>]*(?:class|className|:class)=\s*["'][^"']*(?<![a-z0-9:-])opacity-0\b[^>]*>\s*<(?:h[1-6]|p|main|section|article)\b/gi)) add('FLOOR', 'F15_INITIAL_HIDDEN_COPY', rel, lineOf(cleaned, m.index), '包裹标题/正文的外层容器初始挂了 Tailwind `opacity-0`。', '移除外层初始 `opacity-0`。', m[0].slice(0, 100));
+      for (const m of cleaned.matchAll(/<(?:h[1-6]|p|main|section|article)\b[^>]*\bstyle\s*=\s*(?:["'][^"']*\bopacity\s*:\s*0(?:\.0+)?(?:\s*[;"']|\s*$)|\{\{\s*[^}]*\bopacity\s*:\s*["']?0(?:\.0+)?["']?(?:\s*[,}]|\s*$))/gi)) add('FLOOR', 'F15_INITIAL_HIDDEN_COPY', rel, lineOf(cleaned, m.index), '标题/正文被内联写死 `opacity: 0`。', '保持初始态可见。', m[0].slice(0, 100));
 
       if (/[\u4e00-\u9fff]/.test(raw)) {
         for (const m of cleaned.matchAll(/\btracking-tighter\b/g)) add('FLOOR', 'F12_CJK_CRUSHED_TRACKING', rel, lineOf(cleaned, m.index), '中文页面使用了 Tailwind `tracking-tighter`。', '改用 `tracking-normal`。', m[0]);
@@ -683,9 +814,6 @@ function auditTarget(targetPath) {
       }
       for (const ms of cleaned.matchAll(/<(?:img|source|video)\b[^>]*?\b(?:src|poster)\s*=\s*["']([^"']+)["']/gi)) {
         if (!localAssetExists(ms[1], fpath, target)) add('FLOOR', 'F14_BROKEN_LOCAL_ASSET_OR_HIDDEN_CONTENT', rel, lineOf(cleaned, ms.index), `引用的本地图片/媒体文件不存在：\`${ms[1]}\`。`, '放入对应相对路径图片资产或改用内联 SVG。', ms[0].slice(0, 100));
-      }
-      for (const mh of cleaned.matchAll(/<(?:main|h1)\b[^>]*\bstyle\s*=\s*["'][^"']*\bopacity\s*:\s*0(?:\s*[;"']|\s*$)/gi)) {
-        add('FLOOR', 'F14_BROKEN_LOCAL_ASSET_OR_HIDDEN_CONTENT', rel, lineOf(cleaned, mh.index), '主内容或主标题被内联写死 `opacity: 0`。', '保持初始静止态默认可见。', mh[0].slice(0, 100));
       }
       for (const me of cleaned.matchAll(/(?:class|className|:class)=\s*["'][^"']*\b(?:eyebrow|kicker|section-tag|hero-tag|hero-badge|sub-badge|overtitle)\b[^"']*["']/gi)) add('REFLEX', 'R01_EYEBROW_KICKER', rel, lineOf(cleaned, me.index), '检测到标题上方的眉标套路（eyebrow/kicker）。', '直接以 h1/h2 开篇。', me[0], waivers.has('R01'));
       for (const mp of cleaned.matchAll(/<(?:span|div)[^>]*(?:class|className|:class)=\s*["'][^"']*\b(?:badge|chip|pill-tag|status-pill|feature-tag)\b[^"']*["']/gi)) add('REFLEX', 'R02_DECORATIVE_PILL_BADGE', rel, lineOf(cleaned, mp.index), '检测到装饰性不可交互胶囊标签。', '改用纯文字层级展示。', mp[0], waivers.has('R02'));
@@ -762,7 +890,71 @@ function auditTarget(targetPath) {
   score = Math.max(0, score);
   const verdict = counts.FLOOR > 0 ? 'FAIL' : score >= 92 ? 'PASS' : 'NEEDS_POLISH';
   const grade = score >= 95 && counts.FLOOR === 0 ? 'S' : score >= 88 && counts.FLOOR === 0 ? 'A' : score >= 75 ? 'B' : score >= 60 ? 'C' : 'D';
-  return { target, filesScanned: files.length, rulesChecked: 36, score, grade, verdict, counts, findings };
+  return { target, filesScanned: files.length, rulesChecked: 41, score, grade, verdict, counts, findings };
+}
+
+function pickScaffoldMoves(brand) {
+  const moves = (brand.motion && brand.motion.signatureMoves) || [];
+  const heroMove = moves.find((m) => m.slot === 'hero') || moves[0] || {
+    id: 'hero-settle', name: '首屏定格', trigger: '首屏入场', easing: brand.motion.easing, duration: '480ms', elements: '首屏主体',
+  };
+  const scrollMove = moves.find((m) => m.slot === 'scroll') || moves[1] || {
+    id: 'scroll-rise', name: '章节轻浮', trigger: '滚动入视口', easing: brand.motion.easing, duration: '420ms', elements: '正文区块',
+  };
+  return [heroMove, scrollMove];
+}
+
+function buildScaffoldMotionCss(brand, heroMove, scrollMove) {
+  const hDur = heroMove.duration;
+  const hEase = heroMove.easing;
+  const sDur = scrollMove.duration;
+  const sEase = scrollMove.easing;
+  const hPreset = heroMove.preset || 'focal-push';
+  const sPreset = scrollMove.preset || 'crisp-rise';
+
+  const heroTemplates = {
+    'ink-veil': `/* Signature Motion #1 (${heroMove.name}) | ${heroMove.trigger} | ${hDur} */
+.bc-hero-motion { position: relative; overflow: hidden; }
+.bc-hero-motion::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(68% 72% at 24% 38%, var(--bg-alt), transparent 72%); transform-origin: center; animation: bcInkVeil ${hDur} ${hEase} both; }
+.bc-hero-motion .hero-inner, .workspace-head.bc-hero-motion > * { position: relative; z-index: 1; animation: bcHeroSettle ${hDur} ${hEase} both; }
+@keyframes bcInkVeil { from { opacity: 0.36; transform: scale(1.045); } to { opacity: 0; transform: scale(1); } }
+@keyframes bcHeroSettle { from { opacity: 0.92; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }`,
+    'hairline-shimmer': `/* Signature Motion #1 (${heroMove.name}) | ${heroMove.trigger} | ${hDur} */
+.bc-hero-motion { position: relative; overflow: hidden; }
+.bc-hero-motion::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 1px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--accent-on-dark), transparent); animation: bcShimmerSweep ${hDur} ${hEase} both; }
+.bc-hero-motion .hero-inner, .workspace-head.bc-hero-motion > * { position: relative; z-index: 1; animation: bcHeroSettle ${hDur} ${hEase} both; }
+@keyframes bcShimmerSweep { from { opacity: 0.9; transform: translate3d(-100%, 0, 0); } to { opacity: 0; transform: translate3d(110%, 0, 0); } }
+@keyframes bcHeroSettle { from { opacity: 0.92; transform: translate3d(0, 12px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }`,
+    'grid-draw': `/* Signature Motion #1 (${heroMove.name}) | ${heroMove.trigger} | ${hDur} */
+.bc-hero-motion { position: relative; }
+.bc-hero-motion::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--ink); transform-origin: left center; animation: bcGridDraw ${hDur} ${hEase} both; }
+@keyframes bcGridDraw { from { transform: scaleX(0); opacity: 0.6; } to { transform: scaleX(1); opacity: 1; } }`,
+    'ocean-drift': `/* Signature Motion #1 (${heroMove.name}) | ${heroMove.trigger} | ${hDur} */
+.bc-hero-motion { position: relative; overflow: hidden; }
+.bc-hero-motion::before { content: ""; position: absolute; inset: -16% -8% auto -8%; height: 220px; pointer-events: none; background: linear-gradient(108deg, rgba(0, 105, 217, 0.08), rgba(0, 212, 182, 0.07), transparent 68%); animation: bcOceanDrift ${hDur} ${hEase} both; }
+.bc-hero-motion .hero-inner, .workspace-head.bc-hero-motion > * { position: relative; z-index: 1; animation: bcHeroSettle ${hDur} ${hEase} both; }
+@keyframes bcOceanDrift { from { opacity: 0.55; transform: translate3d(-4%, 0, 0) scale(1.02); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+@keyframes bcHeroSettle { from { opacity: 0.92; transform: translate3d(0, 12px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }`,
+    'detent-lock': `/* Signature Motion #1 (${heroMove.name}) | ${heroMove.trigger} | ${hDur} */
+.bc-hero-motion .hero-inner, .workspace-head.bc-hero-motion { animation: bcDetentLock ${hDur} ${hEase} both; }
+@keyframes bcDetentLock { from { opacity: 0.94; transform: translate3d(-10px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }`,
+    'workspace-mount': `/* Signature Motion #1 (${heroMove.name}) | ${heroMove.trigger} | ${hDur} */
+.bc-hero-motion { animation: bcWorkspaceMount ${hDur} ${hEase} both; }
+@keyframes bcWorkspaceMount { from { opacity: 0.92; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }`,
+    'focal-push': `/* Signature Motion #1 (${heroMove.name}) | ${heroMove.trigger} | ${hDur} */
+.bc-hero-motion .hero-inner, .workspace-head.bc-hero-motion { animation: bcFocalPush ${hDur} ${hEase} both; }
+@keyframes bcFocalPush { from { opacity: 0.92; transform: scale(1.025) translate3d(0, 10px, 0); } to { opacity: 1; transform: scale(1) translate3d(0, 0, 0); } }`,
+  };
+  const scrollKeyframes = {
+    'hard-cut': '@keyframes bcScrollReveal { from { opacity: 0.92; transform: translate3d(-12px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }',
+    'data-flash': '@keyframes bcScrollReveal { from { opacity: 0.72; transform: translate3d(0, 4px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }',
+    'scale-reveal': '@keyframes bcScrollReveal { from { opacity: 0.92; transform: scale(0.975) translate3d(0, 12px, 0); } to { opacity: 1; transform: scale(1) translate3d(0, 0, 0); } }',
+    'slow-float': '@keyframes bcScrollReveal { from { opacity: 0.88; transform: translate3d(0, 18px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }',
+    'crisp-rise': '@keyframes bcScrollReveal { from { opacity: 0.9; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }',
+  };
+  const heroCss = heroTemplates[hPreset] || heroTemplates['focal-push'];
+  const scrollKf = scrollKeyframes[sPreset] || scrollKeyframes['crisp-rise'];
+  return `${heroCss}\n/* Signature Motion #2 (${scrollMove.name}) | ${scrollMove.trigger} | ${sDur} */\n.bc-scroll-motion { opacity: 1; }\n.bc-scroll-motion.is-inview { animation: bcScrollReveal ${sDur} ${sEase} both; }\n${scrollKf}`;
 }
 
 function buildScaffoldHtml(brief, { brandId = null, lang = 'auto', title = null, framework = 'html' } = {}) {
@@ -777,9 +969,14 @@ function buildScaffoldHtml(brief, { brandId = null, lang = 'auto', title = null,
   const isDark = b.theme === 'dark';
   const ctaBg = isDark ? 'var(--accent)' : 'var(--ink)';
   const ctaFg = isDark ? 'var(--accent-ink)' : 'var(--ink-on-dark)';
+  const [heroMove, scrollMove] = pickScaffoldMoves(b);
+  const motionCss = buildScaffoldMotionCss(b, heroMove, scrollMove);
   const isWs = mode === 'operate' || mode === 'read';
 
   const styleRules = `${tokensCss}
+
+${motionCss}
+
 .container { width: 100%; max-width: var(--container-max); margin-inline: auto; padding-inline: clamp(20px, 4.5vw, 56px); }
 .bar { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--hairline); background: var(--bg); }
 .bar-inner { display: flex; align-items: center; justify-content: space-between; height: ${mode === 'operate' ? '58px' : '68px'}; gap: 20px; }
@@ -793,12 +990,12 @@ h1 { margin: 0; font-family: var(--font-display); font-size: var(--text-hero); l
 h2 { margin: 0 0 18px; font-family: var(--font-display); font-size: var(--text-heading); line-height: 1.3; text-wrap: balance; }
 .lead { margin: 22px 0 34px; max-width: 34em; color: var(--ink-muted); }
 .muted { margin: 0; color: var(--ink-muted); max-width: 38em; }
-.cta { display: inline-flex; align-items: center; justify-content: center; padding: 12px 26px; background: ${ctaBg}; color: ${ctaFg}; border: 1px solid ${ctaBg}; border-radius: var(--radius-pill); font-size: var(--text-sm); font-weight: 500; text-decoration: none; cursor: pointer; transition: opacity var(--dur-craft) var(--ease-craft); }
-.cta:hover { opacity: 0.88; }
+.cta { display: inline-flex; align-items: center; justify-content: center; padding: 12px 26px; background: ${ctaBg}; color: ${ctaFg}; border: 1px solid ${ctaBg}; border-radius: var(--radius-pill); font-size: var(--text-sm); font-weight: 500; text-decoration: none; cursor: pointer; transition: opacity var(--dur-craft) var(--ease-craft), transform var(--dur-craft) var(--ease-craft); }
+.cta:hover { opacity: 0.88; transform: translateY(-1px); }
 .chapter { padding-block: var(--section-gap); border-top: 1px solid var(--hairline); }
 .chapter-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 5vw, 76px); align-items: start; }
 .workspace { padding-block: 32px 64px; }
-.workspace-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.workspace-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; padding-bottom: 16px; }
 .segments { display: inline-grid; grid-auto-flow: column; border: 1px solid var(--hairline); border-radius: var(--radius-sm); background: var(--surface); padding: 2px; }
 .seg { appearance: none; border: 0; background: transparent; color: var(--ink-muted); padding: 7px 14px; border-radius: var(--radius-sm); font-family: inherit; font-size: var(--text-sm); cursor: pointer; transition: background-color var(--dur-craft) var(--ease-craft), color var(--dur-craft) var(--ease-craft); }
 .seg[aria-selected="true"] { background: ${ctaBg}; color: ${ctaFg}; }
@@ -812,25 +1009,25 @@ h2 { margin: 0 0 18px; font-family: var(--font-display); font-size: var(--text-h
 
   if (framework === 'react') {
     const bodyJsx = isWs
-      ? `<div className="workspace-head"><h1>${pageTitle}</h1><div className="segments" role="tablist" aria-label="View mode"><button type="button" role="tab" className="seg" aria-selected={tab === 'overview'} onClick={() => setTab('overview')}>${isZh ? '实时视图' : 'Live view'}</button><button type="button" role="tab" className="seg" aria-selected={tab === 'specs'} onClick={() => setTab('specs')}>${isZh ? '结构明细' : 'Ledger'}</button></div></div><section className="panel" id="details"><p className="muted">{tab === 'overview' ? '${isZh ? '直接展示真实工作台控件与结构化数据，零营销首屏横幅。' : 'Direct workspace controls and tabular data with zero marketing hero.'}' : '${isZh ? '切换分段视图查看对齐的等宽参数与历史记录。' : 'Inspect aligned tabular records and edge states.'}'}</p><p className="tabular-nums">2027 · 01</p></section>`
-      : `<section className="hero" id="top"><div className="container hero-inner"><h1>${pageTitle}</h1><p className="lead">${isZh ? '用一句具体的材质、动作或真实结果替代空洞口号。' : 'State clearly what the product does and why it matters in one concrete sentence.'}</p><a href="#details" className="cta">${isZh ? '深入了解' : 'Explore'}</a></div></section><section className="chapter" id="details"><div className="container chapter-grid"><div><h2>${isZh ? '核心体验与真实细节' : 'Designed around the actual work'}</h2><p className="muted">${isZh ? '以留白、1px 结构细线与分段交互承接阅读节奏。' : 'Use generous spacing, 1px hairlines, and interactive stages.'}</p></div><div className="panel"><div className="segments" role="tablist" aria-label="Preview"><button type="button" role="tab" className="seg" aria-selected={tab === 'overview'} onClick={() => setTab('overview')}>${isZh ? '工艺' : 'Craft'}</button><button type="button" role="tab" className="seg" aria-selected={tab === 'specs'} onClick={() => setTab('specs')}>${isZh ? '参数' : 'Specs'}</button></div><p className="muted tabular-nums" style={{ marginTop: '18px' }}>{tab === 'overview' ? '${isZh ? '在此放入真实摄影画面或可交互画布。' : 'Place art-directed imagery or an interactive product stage here.'}' : '01 · 2027 Edition'}</p></div></div></section>`;
-    const html = `import React, { useState } from 'react';\n\nconst STYLES = \`${styleRules}\`;\n\nexport default function BrandCraftPage() {\n  const [tab, setTab] = useState<'overview' | 'specs'>('overview');\n  return (\n    <>\n      <style>{STYLES}</style>\n      <header className="bar"><div className="container bar-inner"><a className="wordmark" href="#top">${pageTitle}</a><nav className="nav" aria-label="Primary"><a href="#main">${isZh ? '概览' : 'Overview'}</a><a href="#details">${isZh ? '明细' : 'Details'}</a></nav></div></header>\n      <main id="main" className="${isWs ? 'container workspace' : ''}">${bodyJsx}</main>\n    </>\n  );\n}\n`;
-    return { brand: b.id, brandName: `${b.name} (${b.zhName})`, language: detLang, mode, framework: 'react', html };
+      ? `<div className="workspace-head bc-hero-motion" data-bc-motion-hero="${heroMove.id}"><h1>${pageTitle}</h1><div className="segments" role="tablist" aria-label="View mode"><button type="button" role="tab" className="seg" aria-selected={tab === 'overview'} onClick={() => setTab('overview')}>${isZh ? '实时视图' : 'Live view'}</button><button type="button" role="tab" className="seg" aria-selected={tab === 'specs'} onClick={() => setTab('specs')}>${isZh ? '结构明细' : 'Ledger'}</button></div></div><section className="panel bc-scroll-motion" id="details" data-bc-motion-scroll="${scrollMove.id}"><p className="muted">{tab === 'overview' ? '${isZh ? '直接展示真实工作台控件与结构化数据，零营销首屏横幅。' : 'Direct workspace controls and tabular data with zero marketing hero.'}' : '${isZh ? '切换分段视图查看对齐的等宽参数与历史记录。' : 'Inspect aligned tabular records and edge states.'}'}</p><p className="tabular-nums">2027 · 01</p></section>`
+      : `<section className="hero bc-hero-motion" id="top" data-bc-motion-hero="${heroMove.id}"><div className="container hero-inner"><h1>${pageTitle}</h1><p className="lead">${isZh ? '用一句具体的材质、动作或真实结果替代空洞口号。' : 'State clearly what the product does and why it matters in one concrete sentence.'}</p><a href="#details" className="cta">${isZh ? '深入了解' : 'Explore'}</a></div></section><section className="chapter bc-scroll-motion" id="details" data-bc-motion-scroll="${scrollMove.id}"><div className="container chapter-grid"><div><h2>${isZh ? '核心体验与真实细节' : 'Designed around the actual work'}</h2><p className="muted">${isZh ? '以留白、1px 结构细线与分段交互承接阅读节奏。' : 'Use generous spacing, 1px hairlines, and interactive stages.'}</p></div><div className="panel"><div className="segments" role="tablist" aria-label="Preview"><button type="button" role="tab" className="seg" aria-selected={tab === 'overview'} onClick={() => setTab('overview')}>${isZh ? '工艺' : 'Craft'}</button><button type="button" role="tab" className="seg" aria-selected={tab === 'specs'} onClick={() => setTab('specs')}>${isZh ? '参数' : 'Specs'}</button></div><p className="muted tabular-nums" style={{ marginTop: '18px' }}>{tab === 'overview' ? '${isZh ? '在此放入真实摄影画面或可交互画布。' : 'Place art-directed imagery or an interactive product stage here.'}' : '01 · 2027 Edition'}</p></div></div></section>`;
+    const html = `import React, { useEffect, useState } from 'react';\n\nconst STYLES = \`${styleRules}\`;\n\nexport default function BrandCraftPage() {\n  const [tab, setTab] = useState<'overview' | 'specs'>('overview');\n  useEffect(() => {\n    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;\n    const io = new IntersectionObserver((entries) => { entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-inview'); io.unobserve(e.target); } }); }, { threshold: 0.15 });\n    document.querySelectorAll('.bc-scroll-motion').forEach((el) => io.observe(el));\n    return () => io.disconnect();\n  }, []);\n  return (\n    <>\n      <style>{STYLES}</style>\n      <header className="bar"><div className="container bar-inner"><a className="wordmark" href="#top">${pageTitle}</a><nav className="nav" aria-label="Primary"><a href="#main">${isZh ? '概览' : 'Overview'}</a><a href="#details">${isZh ? '明细' : 'Details'}</a></nav></div></header>\n      <main id="main" className="${isWs ? 'container workspace' : ''}">${bodyJsx}</main>\n    </>\n  );\n}\n`;
+    return { brand: b.id, brandName: `${b.name} (${b.zhName})`, language: detLang, mode, framework: 'react', signatureMoves: [heroMove, scrollMove], html };
   }
 
   if (framework === 'vue') {
     const bodyVue = isWs
-      ? `<div class="workspace-head"><h1>${pageTitle}</h1><div class="segments" role="tablist" aria-label="View mode"><button type="button" role="tab" class="seg" :aria-selected="tab === 'overview'" @click="tab = 'overview'">${isZh ? '实时视图' : 'Live view'}</button><button type="button" role="tab" class="seg" :aria-selected="tab === 'specs'" @click="tab = 'specs'">${isZh ? '结构明细' : 'Ledger'}</button></div></div><section class="panel" id="details"><p class="muted">{{ tab === 'overview' ? '${isZh ? '直接展示真实工作台控件与结构化数据，零营销首屏横幅。' : 'Direct workspace controls and tabular data with zero marketing hero.'}' : '${isZh ? '对齐等宽参数与完整空态处理。' : 'Aligned tabular records and clean empty states.'}' }}</p><p class="tabular-nums">2027 · 01</p></section>`
-      : `<section class="hero" id="top"><div class="container hero-inner"><h1>${pageTitle}</h1><p class="lead">${isZh ? '用一句具体的材质、动作或真实结果替代空洞口号。' : 'State clearly what the product does and why it matters in one concrete sentence.'}</p><a href="#details" class="cta">${isZh ? '深入了解' : 'Explore'}</a></div></section><section class="chapter" id="details"><div class="container chapter-grid"><div><h2>${isZh ? '核心体验与真实细节' : 'Designed around the actual work'}</h2><p class="muted">${isZh ? '以留白、1px 结构细线与分段交互承接阅读节奏。' : 'Use generous spacing, 1px hairlines, and interactive stages.'}</p></div><div class="panel"><div class="segments" role="tablist" aria-label="Preview"><button type="button" role="tab" class="seg" :aria-selected="tab === 'overview'" @click="tab = 'overview'">${isZh ? '工艺' : 'Craft'}</button><button type="button" role="tab" class="seg" :aria-selected="tab === 'specs'" @click="tab = 'specs'">${isZh ? '参数' : 'Specs'}</button></div><p class="muted tabular-nums" style="margin-top: 18px">{{ tab === 'overview' ? '${isZh ? '在此放入真实摄影画面或可交互画布。' : 'Place art-directed imagery or an interactive product stage here.'}' : '01 · 2027 Edition' }}</p></div></div></section>`;
-    const html = `<script setup lang="ts">\nimport { ref } from 'vue';\nconst tab = ref<'overview' | 'specs'>('overview');\n</script>\n\n<template>\n  <header class="bar"><div class="container bar-inner"><a class="wordmark" href="#top">${pageTitle}</a><nav class="nav" aria-label="Primary"><a href="#main">${isZh ? '概览' : 'Overview'}</a><a href="#details">${isZh ? '明细' : 'Details'}</a></nav></div></header>\n  <main id="main" class="${isWs ? 'container workspace' : ''}">${bodyVue}</main>\n</template>\n\n<style>\n${styleRules}\n</style>\n`;
-    return { brand: b.id, brandName: `${b.name} (${b.zhName})`, language: detLang, mode, framework: 'vue', html };
+      ? `<div class="workspace-head bc-hero-motion" data-bc-motion-hero="${heroMove.id}"><h1>${pageTitle}</h1><div class="segments" role="tablist" aria-label="View mode"><button type="button" role="tab" class="seg" :aria-selected="tab === 'overview'" @click="tab = 'overview'">${isZh ? '实时视图' : 'Live view'}</button><button type="button" role="tab" class="seg" :aria-selected="tab === 'specs'" @click="tab = 'specs'">${isZh ? '结构明细' : 'Ledger'}</button></div></div><section class="panel bc-scroll-motion" id="details" data-bc-motion-scroll="${scrollMove.id}"><p class="muted">{{ tab === 'overview' ? '${isZh ? '直接展示真实工作台控件与结构化数据，零营销首屏横幅。' : 'Direct workspace controls and tabular data with zero marketing hero.'}' : '${isZh ? '对齐等宽参数与完整空态处理。' : 'Aligned tabular records and clean empty states.'}' }}</p><p class="tabular-nums">2027 · 01</p></section>`
+      : `<section class="hero bc-hero-motion" id="top" data-bc-motion-hero="${heroMove.id}"><div class="container hero-inner"><h1>${pageTitle}</h1><p class="lead">${isZh ? '用一句具体的材质、动作或真实结果替代空洞口号。' : 'State clearly what the product does and why it matters in one concrete sentence.'}</p><a href="#details" class="cta">${isZh ? '深入了解' : 'Explore'}</a></div></section><section class="chapter bc-scroll-motion" id="details" data-bc-motion-scroll="${scrollMove.id}"><div class="container chapter-grid"><div><h2>${isZh ? '核心体验与真实细节' : 'Designed around the actual work'}</h2><p class="muted">${isZh ? '以留白、1px 结构细线与分段交互承接阅读节奏。' : 'Use generous spacing, 1px hairlines, and interactive stages.'}</p></div><div class="panel"><div class="segments" role="tablist" aria-label="Preview"><button type="button" role="tab" class="seg" :aria-selected="tab === 'overview'" @click="tab = 'overview'">${isZh ? '工艺' : 'Craft'}</button><button type="button" role="tab" class="seg" :aria-selected="tab === 'specs'" @click="tab = 'specs'">${isZh ? '参数' : 'Specs'}</button></div><p class="muted tabular-nums" style="margin-top: 18px">{{ tab === 'overview' ? '${isZh ? '在此放入真实摄影画面或可交互画布。' : 'Place art-directed imagery or an interactive product stage here.'}' : '01 · 2027 Edition' }}</p></div></div></section>`;
+    const html = `<script setup lang="ts">\nimport { onMounted, ref } from 'vue';\nconst tab = ref<'overview' | 'specs'>('overview');\nonMounted(() => {\n  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;\n  const io = new IntersectionObserver((entries) => { entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-inview'); io.unobserve(e.target); } }); }, { threshold: 0.15 });\n  document.querySelectorAll('.bc-scroll-motion').forEach((el) => io.observe(el));\n});\n</script>\n\n<template>\n  <header class="bar"><div class="container bar-inner"><a class="wordmark" href="#top">${pageTitle}</a><nav class="nav" aria-label="Primary"><a href="#main">${isZh ? '概览' : 'Overview'}</a><a href="#details">${isZh ? '明细' : 'Details'}</a></nav></div></header>\n  <main id="main" class="${isWs ? 'container workspace' : ''}">${bodyVue}</main>\n</template>\n\n<style>\n${styleRules}\n</style>\n`;
+    return { brand: b.id, brandName: `${b.name} (${b.zhName})`, language: detLang, mode, framework: 'vue', signatureMoves: [heroMove, scrollMove], html };
   }
 
   const mainBlock = isWs
     ? `  <header class="bar"><div class="container bar-inner"><a class="wordmark" href="#workspace">${pageTitle}</a><nav class="nav" aria-label="Primary"><a href="#workspace">${isZh ? '概览' : 'Overview'}</a><a href="#details">${isZh ? '明细' : 'Details'}</a></nav></div></header>
-  <main id="workspace" class="container workspace"><div class="workspace-head"><h1>${pageTitle}</h1><div class="segments" role="tablist" aria-label="${isZh ? '视图切换' : 'View switcher'}"><button type="button" role="tab" class="seg" aria-selected="true">${isZh ? '活跃条目' : 'Active'}</button><button type="button" role="tab" class="seg" aria-selected="false">${isZh ? '归档记录' : 'Archived'}</button></div></div><section class="panel" id="details" aria-label="Workspace"><p class="muted">${isZh ? '在此填入真实工作台控件、结构化数据表或阅读正文，彻底跳过营销首屏横幅。' : 'Place live workspace controls, structured tables, or editorial content here with zero marketing hero.'}</p><table class="ledger tabular-nums"><thead><tr><th>${isZh ? '项目' : 'Item'}</th><th>${isZh ? '状态' : 'State'}</th><th>${isZh ? '更新时间' : 'Updated'}</th></tr></thead><tbody><tr><td>${pageTitle}</td><td>${isZh ? '就绪' : 'Ready'}</td><td>2027-01-02</td></tr></tbody></table></section></main>`
+  <main id="workspace" class="container workspace"><div class="workspace-head bc-hero-motion" data-bc-motion-hero="${heroMove.id}"><h1>${pageTitle}</h1><div class="segments" role="tablist" aria-label="${isZh ? '视图切换' : 'View switcher'}"><button type="button" role="tab" class="seg" aria-selected="true">${isZh ? '活跃条目' : 'Active'}</button><button type="button" role="tab" class="seg" aria-selected="false">${isZh ? '归档记录' : 'Archived'}</button></div></div><section class="panel bc-scroll-motion" id="details" data-bc-motion-scroll="${scrollMove.id}" aria-label="Workspace"><p class="muted">${isZh ? '在此填入真实工作台控件、结构化数据表或阅读正文，彻底跳过营销首屏横幅。' : 'Place live workspace controls, structured tables, or editorial content here with zero marketing hero.'}</p><table class="ledger tabular-nums"><thead><tr><th>${isZh ? '项目' : 'Item'}</th><th>${isZh ? '状态' : 'State'}</th><th>${isZh ? '更新时间' : 'Updated'}</th></tr></thead><tbody><tr><td>${pageTitle}</td><td>${isZh ? '就绪' : 'Ready'}</td><td>2027-01-02</td></tr></tbody></table></section></main>`
     : `  <header class="bar"><div class="container bar-inner"><a class="wordmark" href="#top">${pageTitle}</a><nav class="nav" aria-label="Primary"><a href="#chapter">${isZh ? '理念' : 'Craft'}</a><a href="#details">${isZh ? '参数' : 'Specs'}</a></nav></div></header>
-  <main id="top"><section class="hero"><div class="container hero-inner"><h1>${pageTitle}</h1><p class="lead">${isZh ? '用一句具体的材质、动作或结果替代空洞口号。' : 'Replace with one concrete sentence stating what the product does and why it matters.'}</p><a href="#chapter" class="cta">${isZh ? '深入了解' : 'Explore'}</a></div></section><section class="chapter" id="chapter"><div class="container chapter-grid"><div><h2>${isZh ? '核心体验与真实细节' : 'Designed around the actual work'}</h2><p class="muted">${isZh ? '以留白、1px 细线与真实视觉画面承接阅读节奏。' : 'Use generous spacing, 1px hairlines, and bespoke visuals.'}</p></div><div class="panel" id="details"><div class="segments" role="tablist" aria-label="${isZh ? '切换参数视图' : 'Preview mode'}"><button type="button" role="tab" class="seg" aria-selected="true">${isZh ? '材质与工艺' : 'Materials'}</button><button type="button" role="tab" class="seg" aria-selected="false">${isZh ? '精确参数' : 'Dimensions'}</button></div><p class="muted tabular-nums" style="margin-top: 18px">${isZh ? '此处放置真实配图、交互工作台或精确参数表（2027 批次）。' : 'Place art-directed photography, interactive canvas, or tabular specs here (2027).'}</p></div></div></section></main>`;
+  <main id="top"><section class="hero bc-hero-motion" data-bc-motion-hero="${heroMove.id}"><div class="container hero-inner"><h1>${pageTitle}</h1><p class="lead">${isZh ? '用一句具体的材质、动作或结果替代空洞口号。' : 'Replace with one concrete sentence stating what the product does and why it matters.'}</p><a href="#chapter" class="cta">${isZh ? '深入了解' : 'Explore'}</a></div></section><section class="chapter bc-scroll-motion" id="chapter" data-bc-motion-scroll="${scrollMove.id}"><div class="container chapter-grid"><div><h2>${isZh ? '核心体验与真实细节' : 'Designed around the actual work'}</h2><p class="muted">${isZh ? '以留白、1px 细线与真实视觉画面承接阅读节奏。' : 'Use generous spacing, 1px hairlines, and bespoke visuals.'}</p></div><div class="panel" id="details"><div class="segments" role="tablist" aria-label="${isZh ? '切换参数视图' : 'Preview mode'}"><button type="button" role="tab" class="seg" aria-selected="true">${isZh ? '材质与工艺' : 'Materials'}</button><button type="button" role="tab" class="seg" aria-selected="false">${isZh ? '精确参数' : 'Dimensions'}</button></div><p class="muted tabular-nums" style="margin-top: 18px">${isZh ? '此处放置真实配图、交互工作台或精确参数表（2027 批次）。' : 'Place art-directed photography, interactive canvas, or tabular specs here (2027).'}</p></div></div></section></main>`;
 
   const html = `<!DOCTYPE html>
 <html lang="${htmlLang}">
@@ -847,17 +1044,37 @@ ${styleRules}
 ${mainBlock}
   <footer class="footer"><div class="container footer-inner"><span>${pageTitle}</span><span class="tabular-nums">2027</span></div></footer>
   <script>
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!prefersReducedMotion && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-inview');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.15 });
+      document.querySelectorAll('.bc-scroll-motion').forEach((el) => io.observe(el));
+    }
     document.querySelectorAll('.seg').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.seg').forEach((b) => b.setAttribute('aria-selected', 'false'));
         btn.setAttribute('aria-selected', 'true');
+        if (!prefersReducedMotion) {
+          const panel = document.getElementById('details');
+          if (panel && panel.classList.contains('bc-scroll-motion')) {
+            panel.classList.remove('is-inview');
+            void panel.offsetWidth;
+            panel.classList.add('is-inview');
+          }
+        }
       });
     });
   </script>
 </body>
 </html>
 `;
-  return { brand: b.id, brandName: `${b.name} (${b.zhName})`, language: detLang, mode, framework: 'html', html };
+  return { brand: b.id, brandName: `${b.name} (${b.zhName})`, language: detLang, mode, framework: 'html', signatureMoves: [heroMove, scrollMove], html };
 }
 
 function inspectProjectContext(target, files) {
@@ -919,12 +1136,13 @@ function verifyTarget(targetOrUrl, { outDir = null, mode = 'auto' } = {}) {
       } catch { /* continue */ }
     }
   }
-  return { available: false, verdict: 'SKIPPED', reason: '未检测到含 Playwright 的 Python 运行时；36 项静态审计（audit）已正常可用。', issues: [], screenshots: [], visualChecklist: VISUAL_CHECKLIST };
+  return { available: false, verdict: 'SKIPPED', reason: '未检测到含 Playwright 的 Python 运行时；41 项静态审计（audit）已正常可用。', issues: [], screenshots: [], visualChecklist: VISUAL_CHECKLIST };
 }
 
 function renderMatchMd(res) {
   const b = res.selected;
   const alts = res.alternatives.map((x) => `\`${x.id}\`（${x.zhName}）`).join(' / ');
+  const moves = (b.motion && b.motion.signatureMoves) || [];
   const lines = [
     '# BrandCraft 自动品牌匹配结果',
     '',
@@ -949,12 +1167,23 @@ function renderMatchMd(res) {
     '',
     '## 文案与动效气质',
     `- **文案口吻**：${b.copyVoice}`,
-    `- **动效曲线**：\`${b.motion.easing}\`（\`${b.motion.duration}\`）— ${b.motion.signature}`,
+    `- **基础曲线**：\`${b.motion.easing}\`（\`${b.motion.duration}\`）— ${b.motion.signature}`,
     '- **国内零阻塞字体加载**：',
     '```html',
     buildFontLinkHtml(b.typography.googleFonts),
     '```',
     '',
+  );
+  if (moves.length) {
+    lines.push(
+      '## 招牌动效清单（构建必用 >= 2 个：首屏 1 + 滚动区 1，纯 CSS/原生 JS 零外库）',
+      '| 动效名称 | 槽位 | 触发方式 | 曲线 | 时长 | 适用元素 |',
+      '| --- | --- | --- | --- | --- | --- |',
+      ...moves.map((m) => `| ${m.name} | \`${m.slot || 'interaction'}\` | ${m.trigger} | \`${m.easing}\` | \`${m.duration}\` | ${m.elements} |`),
+      '',
+    );
+  }
+  lines.push(
     '## 本体系硬红线',
     ...b.forbidden.map((x) => `  - ${x}`),
     '',
@@ -969,7 +1198,7 @@ function renderMatchMd(res) {
 function renderAuditMd(res) {
   const c = res.counts;
   const lines = [
-    '# BrandCraft 去 AI 味质检报告（Sloplint · 36 项全量基准）',
+    '# BrandCraft 去 AI 味质检报告（Sloplint · 41 项全量基准）',
     '',
     `- **扫描目标**：\`${res.target}\`（共 ${res.filesScanned} 个文件）`,
     `- **综合评分**：**${res.score} / 100**（评级 **${res.grade}** · 结论 **\`${res.verdict}\`**）`,
@@ -977,7 +1206,7 @@ function renderAuditMd(res) {
     '',
   ];
   if (!res.findings.length) {
-    lines.push('全部 36 项去 AI 味与工艺基准零违规，已达到大师级静态交付底线。');
+    lines.push('全部 41 项去 AI 味、工艺与动效基准零违规，已达到大师级静态交付底线。');
     return lines.join('\n');
   }
   for (const [tier, title] of [['FLOOR', '红线违规（FLOOR · 必须清零）'], ['REFLEX', 'AI 惯性套路（REFLEX）'], ['FINISH', '大师级质感精修（FINISH）']]) {
@@ -1079,7 +1308,7 @@ function brandcraftAudit(args = {}) {
   if (!targetPath) throw new Error('Missing required parameter: path (file or directory to audit)');
   if (typeof args === 'object' && args.verify) {
     const vRes = verifyTarget(targetPath, { outDir: args.outDir || null, mode: args.mode || 'auto' });
-    const clMd = ['## 智能体截图肉眼自检清单（必查 4 项）', ...(vRes.visualChecklist || VISUAL_CHECKLIST).map((x) => `- [ ] ${x}`)].join('\n');
+    const clMd = ['## 智能体截图肉眼自检清单（必查 5 项）', ...(vRes.visualChecklist || VISUAL_CHECKLIST).map((x) => `- [ ] ${x}`)].join('\n');
     if (/^https?:\/\//i.test(targetPath)) {
       return { ok: vRes.verdict === 'PASS', verifyResult: vRes, text: `${JSON.stringify(vRes, null, 2)}\n\n${clMd}` };
     }
@@ -1093,7 +1322,7 @@ function brandcraftAudit(args = {}) {
 const COMPACT_TOOLS = [
   {
     name: 'brandcraft_design',
-    description: 'Zero-slop brand web design studio: auto-match a brief to 12 iconic brand systems (Apple/Linear/Stripe/Aesop/Teenage/DJI/Swiss/Guoxue/Vercel/A24/Atelier/Console), emit calibrated CJK+Latin CSS or Tailwind v4/v3 tokens, scaffold 100-score HTML/React/Vue starters, or plan existing site redesigns.',
+    description: 'Zero-slop brand web design studio: auto-match a brief to 12 iconic brand systems with bespoke pure-CSS/JS signature motion choreography (48 moves), emit calibrated CJK+Latin CSS or Tailwind v4/v3 tokens, scaffold 100-score HTML/React/Vue starters with 2 embedded signature motions, or plan existing site redesigns.',
     parameters: {
       type: 'object',
       properties: {
@@ -1113,7 +1342,7 @@ const COMPACT_TOOLS = [
   },
   {
     name: 'brandcraft_audit',
-    description: 'Run the deterministic 36-rule Anti-AI-Slop code auditor (sloplint) and optional live headless browser pixel/geometry verifier on an HTML/CSS/JS/React/Vue/Tailwind file or directory.',
+    description: 'Run the deterministic 41-rule Anti-AI-Slop & motion code auditor (sloplint) and optional live headless browser pixel/geometry verifier on an HTML/CSS/JS/React/Vue/Tailwind file or directory.',
     parameters: {
       type: 'object',
       properties: {
